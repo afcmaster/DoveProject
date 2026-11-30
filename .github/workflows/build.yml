@@ -44,10 +44,8 @@ jobs:
         run: |
           $minor = (($env:DOVE_VERSION -split '\.')[0..1]) -join '.'
           $text = Get-Content CHANGELOG.md -Raw
-          $m = [regex]::Match($text, "(?ms)^## " + [regex]::Escape($minor) + ".*?(?=^## |\z)")
-          $section = if ($m.Success) { ($m.Value -replace "^## [^
-]*?
-", "").Trim() } else { "See CHANGELOG.md." }
+          $m = [regex]::Match($text, "(?ms)^## " + [regex]::Escape($minor) + "\b.*?(?=^## |\z)")
+          $section = if ($m.Success) { ($m.Value -replace "^## [^\r\n]*\r?\n", "").Trim() } else { "See CHANGELOG.md." }
           $notes = @(
             "**AFCMaster Dove** $($env:DOVE_VERSION): a tiny, portable API client for Windows that opens Postman collections.",
             "",

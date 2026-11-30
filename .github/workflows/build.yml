@@ -35,3 +35,11 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: dist/Dove.exe
+          body: |
+            **AFCMaster Dove** ${{ github.ref_name }}: a tiny, portable API client for Windows that opens Postman collections.
+
+            Download `Dove.exe` below and run it. No installation needed. First run blocked by Windows? See [First run on Windows](https://github.com/afcmaster/DoveProject#first-run-on-windows).
+
+            - Purpose: testing APIs in controlled environments. [Terms of Use](https://github.com/afcmaster/DoveProject/blob/main/TERMS.md)
+            - Privacy: Dove collects nothing and sends nothing except the requests you run.
+            - Built by GitHub Actions from this repository. [Code signing policy](https://github.com/afcmaster/DoveProject/blob/main/CODE_SIGNING_POLICY.md)

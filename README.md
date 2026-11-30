@@ -34,12 +34,22 @@ On a locked-down VM, a customer's server or a fresh test machine, you often just
 ## Getting started
 
 1. Download `Dove.exe` from [Releases](https://github.com/afcmaster/DoveProject/releases).
-2. Run it. If SmartScreen warns that the file came from the internet, click **More info → Run anyway**, or use *Properties → Unblock*.
+2. Run it. If Windows warns that the file came from the internet, see [First run on Windows](#first-run-on-windows).
 3. **File → Import** (Ctrl+O), or drop the collection and environment `.json` files on the window.
 4. Pick a request on the left and click **Send** (Ctrl+Enter).
 
 Dove keeps its data in a `dove-data` folder next to the exe, in plain Postman format, so you can carry it on a USB stick.
 If that folder is not writable, it uses `%LOCALAPPDATA%\AFCMasterDove`.
+
+### First run on Windows
+
+`Dove.exe` is not code-signed yet (see [Code signing policy](#code-signing-policy)), so Windows may stop the first run of a downloaded copy:
+
+- **SmartScreen ("Windows protected your PC"):** click **More info → Run anyway**, or remove the downloaded-file mark once:
+  - right-click `Dove.exe` → **Properties** → tick **Unblock** → **OK**; or
+  - in PowerShell: `Unblock-File .\Dove.exe`
+- **Build it on the machine instead:** copy the source code and run `build.cmd`. The C# compiler ships with Windows, and an exe built locally carries no downloaded-file mark.
+- **Smart App Control (Windows 11) or a company policy (AppLocker, WDAC):** these block unsigned programs with no "run anyway" option. Ask the administrator to allow Dove, or wait for signed releases.
 
 ### Postman compatibility
 
@@ -129,7 +139,18 @@ The look (cards, tabs, pills, colored JSON) and the dove mascot are drawn in cod
 
 - Plain managed .NET code: no packer, no obfuscation, and it only connects where you tell it to.
 - It never listens on a port, so the Windows firewall prompt does not show up.
-- The exe is not code-signed yet, so SmartScreen may warn on first run. Free open-source signing is on the roadmap.
+- The exe is not code-signed yet, so SmartScreen may warn on first run (see [First run on Windows](#first-run-on-windows)). Signing through the SignPath Foundation is in progress: see the [Code signing policy](#code-signing-policy).
+
+## Code signing policy
+
+Releases are built only by GitHub Actions from the source in this repository, and every release will need a manual approval before signing.
+Signed releases are planned through the [SignPath Foundation](https://signpath.org) free program for open-source projects. Until then, `Dove.exe` is published unsigned.
+
+- Committers and reviewers: [afcmaster](https://github.com/afcmaster)
+- Approvers: [afcmaster](https://github.com/afcmaster)
+- Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
+
+Full policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
 
 ## Terms of use and privacy
 

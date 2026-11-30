@@ -31,7 +31,7 @@ namespace Dove
             var vars = MakeResolver(store, env, item.Doc, session);
             var chain = item.Chain();
 
-            var pre = new ScriptEngine { Vars = vars, Store = store, Env = env, Collection = item.Doc };
+            var pre = new ScriptEngine { Vars = vars, Store = store, Env = env, Collection = item.Doc, Options = opt, Item = item };
             foreach (var x in chain) pre.Run(Pm.Script(x.Item, "prerequest"), L.T("pre-request of ") + x.Name);
             o.Log.AddRange(pre.Log);
             o.Tests.AddRange(pre.Tests);
@@ -39,7 +39,16 @@ namespace Dove
             OAuth.EnsureToken(item, vars, opt, o.Log);
 
             Prepared p;
-            try { p = Runner.Prepare(item, vars, o.Log); }
+            try
+            {
+                p = Runner.Prepare(item, vars, o.Log);
+                foreach (var op in pre.HeaderOps)
+                {
+                    string k = vars.Resolve(op.Key);
+                    if (op.Op != "add") p.Headers.RemoveAll(h => string.Equals(h.Key, k, StringComparison.OrdinalIgnoreCase));
+                    if (op.Op != "remove") p.Headers.Add(new KeyValuePair<string, string>(k, vars.Resolve(op.Value ?? "")));
+                }
+            }
             catch (Exception ex)
             {
                 o.Result = new HttpResult { Error = ex.Message };
@@ -48,7 +57,7 @@ namespace Dove
             o.Result = Runner.Send(p, opt, onCreated, o.Log);
             if (o.Result.Error != null) return o;
 
-            var post = new ScriptEngine { Vars = vars, Store = store, Env = env, Collection = item.Doc, Response = o.Result };
+            var post = new ScriptEngine { Vars = vars, Store = store, Env = env, Collection = item.Doc, Response = o.Result, Options = opt, Item = item };
             foreach (var x in chain) post.Run(Pm.Script(x.Item, "test"), L.T("tests of ") + x.Name);
             o.Log.AddRange(post.Log);
             o.Tests.AddRange(post.Tests);

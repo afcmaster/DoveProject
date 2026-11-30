@@ -51,6 +51,7 @@ Two features reach other addresses, always ones **you** configured and only when
 
 - **OAuth 2.0:** when you click **Get new access token**, or a token you obtained expires, Dove contacts the authorization and token URLs set in the request's OAuth 2.0 settings. For browser sign-in it opens your browser on the authorization URL. When the redirect URI is `http://localhost` or `http://127.0.0.1`, Dove waits for the browser's answer on `127.0.0.1` only (the machine itself, not the network), and only while the sign-in window is open.
 - **Client certificates (mTLS):** a certificate you set up is sent only to the host (and port) you chose, as part of the TLS connection.
+- **Collection scripts:** a script that uses `pm.sendRequest` sends a request to the address written in that script, as in Postman, when you run the request that holds it. Review the scripts of collections from sources you do not trust before running them; the Console lists every request a script sends.
 
 **Help → Project page** opens the project's web page in your browser, and only when you click it.
 

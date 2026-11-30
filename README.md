@@ -70,10 +70,13 @@ Instead it runs the common subset of Postman scripts:
 
 - store response values in variables: `pm.environment.set("token", pm.response.json().access_token)`, `pm.collectionVariables.set`, `pm.globals.set`, `postman.setEnvironmentVariable`…;
 - `pm.test(...)` with `pm.response.to.have.status(200)` and `pm.expect(x).to.eql / include / be.a / have.property / be.below…`;
-- `var data = pm.response.json()`, `JSON.parse(responseBody)`, `if (...) { ... } else { ... }`, `console.log`.
+- `var data = pm.response.json()`, `JSON.parse(responseBody)`, `if (...) { ... } else { ... }`, `console.log`, object literals (`{ key: value }`);
+- **`pm.sendRequest`** with a URL or a request object (method, header, raw or urlencoded body) and a `function (err, res) { ... }` callback, or as `await pm.sendRequest(...)`; `res.json()`, `res.text()`, `res.code`, `res.headers.get()`;
+- **`CryptoJS`** (global or `require('crypto-js')`): `MD5`, `SHA1`, `SHA256`, `SHA384`, `SHA512`, `HmacMD5`, `HmacSHA1`, `HmacSHA256`, `HmacSHA384`, `HmacSHA512`, and `enc.Hex`, `enc.Base64`, `enc.Utf8`, `enc.Latin1` with `parse`, `stringify` and `toString(...)`;
+- reading the current request (`pm.request.method`, `pm.request.url.toString()`, `getPath()`, `getQueryString()`, `pm.request.body.raw`, `pm.request.headers.get()`) and changing its headers (`pm.request.headers.add`, `upsert`, `remove`), so request-signing scripts work.
 
 Any line it does not understand is listed in the **Console** tab as "not executed". Nothing is skipped silently.
-Signing scripts that use `crypto-js`, and `pm.sendRequest`, are not supported yet.
+Scripts written as whole programs (functions, loops, `.map(...)` with functions, `async` blocks) are not run, because that needs a full JavaScript engine; Dove lists them as "not executed". `CryptoJS.AES` and other ciphers are not supported.
 
 ### Runner
 

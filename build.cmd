@@ -11,7 +11,7 @@ if not exist "%CSC%" (
 )
 if not exist dist\obj mkdir dist\obj
 rem Version: 0.3.N, where N is the build number: the commit count, or DOVE_BUILD when set.
-set BASE=0.4
+set BASE=0.5
 set BUILD=0
 if defined DOVE_BUILD (set BUILD=%DOVE_BUILD%) else (for /f %%c in ('git rev-list --count HEAD 2^>nul') do set BUILD=%%c)
 set VERSION=%BASE%.!BUILD!

@@ -14,7 +14,7 @@ namespace Dove
     /// </summary>
     public static class L
     {
-        /// <summary>0.4.&lt;build&gt;, stamped by build.cmd (the build number is the commit count).</summary>
+        /// <summary>0.5.&lt;build&gt;, stamped by build.cmd (the build number is the commit count).</summary>
         public static readonly string Version = ReadVersion();
 
         static string ReadVersion()
@@ -25,7 +25,7 @@ namespace Dove
                 if (a.Length > 0 && !string.IsNullOrEmpty(a[0].InformationalVersion)) return a[0].InformationalVersion;
             }
             catch { }
-            return "0.4.0";
+            return "0.5.0";
         }
 
         /// <summary>Display scale (1 = 96 DPI). Fixed sizes go through S() so they do not shrink at 125%/150%.</summary>

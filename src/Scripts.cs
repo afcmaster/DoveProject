@@ -17,7 +17,7 @@ namespace Dove
     /// store response values in variables, pm.test with common assertions, simple if and console.log.
     /// Anything it does not recognize is listed in the Console, never half-run silently.
     /// </summary>
-    public class ScriptEngine
+    public partial class ScriptEngine
     {
         public Resolver Vars;
         public Store Store;
@@ -55,6 +55,8 @@ namespace Dove
             if (s.Length == 0 || s == "}" || s == "})" || s == "{" || s == "'use strict'" || s == "\"use strict\"") return true;
 
             if (s.StartsWith("pm.test(")) { RunTest(s); return true; }
+            bool? extra = ExecExtra(s, t);
+            if (extra.HasValue) return extra.Value;
             if (s.StartsWith("if") && (s.Length > 2 && (s[2] == '(' || s[2] == ' '))) return RunIf(s, t);
 
             string args;
@@ -553,6 +555,9 @@ namespace Dove
                 return list;
             }
 
+            object lit = EvalLiteral(e);
+            if (lit != Unknown) return lit;
+
             string rest;
             object b = Base(e, out rest);
             if (b == Unknown) return Unknown;
@@ -656,6 +661,10 @@ namespace Dove
                 catch { return Unknown; }
             }
 
+            string extraRest;
+            object ext = BaseExtra(e, out extraRest);
+            if (ext != Unknown) { rest = extraRest; return ext; }
+
             // local identifier (var jsonData = pm.response.json())
             int k = 0;
             while (k < e.Length && (char.IsLetterOrDigit(e[k]) || e[k] == '_' || e[k] == '$')) k++;
@@ -702,6 +711,8 @@ namespace Dove
                         cur = Method(cur, id, a);
                         continue;
                     }
+                    object pv;
+                    if (TryProp(cur, id, out pv)) { cur = pv; continue; }
                     if (id == "length" && !(cur is JObj))
                     {
                         if (cur is List<object>) cur = new JNum(((List<object>)cur).Count.ToString(CultureInfo.InvariantCulture));
@@ -739,6 +750,8 @@ namespace Dove
 
         object Method(object cur, string name, string args)
         {
+            object special;
+            if (TryMethod(cur, name, args, out special)) return special;
             switch (name)
             {
                 case "toString": return Text(cur);
@@ -821,6 +834,8 @@ namespace Dove
 
         public static string Text(object v)
         {
+            string st = SpecialText(v);
+            if (st != null) return st;
             if (v == null) return "";
             if (v == Unknown) return "?";
             return Json.AsString(v);

@@ -10,7 +10,7 @@ Security fixes are made in the latest release only. Older releases do not receiv
 
 | Version | Supported |
 |---|---|
-| Latest release (currently 0.4.x) | Yes |
+| Latest release (currently 0.5.x) | Yes |
 | Any earlier version | No |
 
 ## Reporting a vulnerability
@@ -62,7 +62,7 @@ These properties are part of the project rules ([CONTRIBUTING.md](CONTRIBUTING.m
 - **No data collection.** No telemetry, analytics, crash reporting, update checks or accounts. The only network traffic is the requests you run, plus the OAuth 2.0 token and authorization URLs you configured, when you use them ([Terms of Use](TERMS.md), section 4).
 - **No listening on the network.** The only exception is an OAuth 2.0 browser sign-in with a `localhost` redirect, where Dove waits on `127.0.0.1` while the sign-in window is open. The `state` value is checked.
 - **No external dependencies.** One executable that uses only the .NET Framework that ships with Windows. Nothing is downloaded at run time, and no third-party library is bundled.
-- **No code execution from collections.** Dove has no JavaScript engine. It recognizes a fixed set of common `pm.*` statements and ignores everything else (listing it in the Console). A collection cannot run programs or arbitrary code on your machine.
+- **No code execution from collections.** Dove has no JavaScript engine. It recognizes a fixed set of common `pm.*` statements and ignores everything else (listing it in the Console). A collection cannot run programs or arbitrary code on your machine. A collection script can, however, send HTTP requests with `pm.sendRequest` (as in Postman), and every such request appears in the Console and in `dove.log`.
 - **TLS certificate checks are on by default.** Turning them off is a visible setting, and every certificate problem skipped while it is off is recorded in `dove.log`.
 - **Secrets stay out of the log.** `dove.log` never contains header values, tokens, query strings or bodies.
 - **Client certificate passphrases** are encrypted with Windows DPAPI for your user. Private keys loaded from PEM files live in a per-process key container that is deleted when Dove exits.
@@ -80,6 +80,7 @@ These properties are part of the project rules ([CONTRIBUTING.md](CONTRIBUTING.m
 - **Protect your secrets.** Collections, environments and `dove-data\` can hold tokens, passwords and OAuth access tokens in plain text, exactly as Postman exports them. Keep that folder where only you can read it, do not commit it to source control, and delete it when the work is done. Prefer environment variables over values written into the collection.
 - **Keep certificate checks on.** Turn off "Verify SSL certificate" only for test servers you trust, and turn it back on afterwards. If certificate checks fail inside a company network, `dove.log` explains why (often HTTPS inspection by a corporate proxy, which your IT team can confirm).
 - **Allow-list by hash or path.** If your company uses AppLocker or WDAC, ask the administrator to allow Dove by file hash or by folder until signed releases are available.
+- **Review collections from unknown sources.** Their scripts can send requests (`pm.sendRequest`) and read the variables of your environment. Open the Scripts tab before running a collection you did not write.
 - **Share the log, not the data.** `dove.log` is safe to send for support. Collections and environments usually are not.
 - **Stay up to date.** Use the latest release, and watch the repository's security alerts.
 

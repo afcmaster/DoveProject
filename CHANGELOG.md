@@ -2,6 +2,20 @@
 
 All notable changes to AFCMaster Dove. Versions are `0.MINOR.BUILD`: a new feature raises the minor version and gets a release; fixes and small changes only raise the build number (the commit count).
 
+## 0.5 - 2026-11-30
+
+### New
+
+- **`pm.sendRequest`** in scripts: a URL or a request object (method, header, raw or urlencoded body), with a `function (err, res)` callback or as `await pm.sendRequest(...)`; the response offers `json()`, `text()`, `code`, `status`, `responseTime` and `headers.get()`. Requests go through the same client certificates and settings as normal requests, and are listed in the Console and the log.
+- **`CryptoJS`** in scripts (global or `require('crypto-js')`): MD5, SHA1, SHA256, SHA384, SHA512 and their HMAC versions, plus the Hex, Base64, Base64url, Utf8 and Latin1 encoders (`parse`, `stringify`, `toString(...)`).
+- Request-signing scripts: read the current request (`pm.request.method`, `url.toString()`, `url.getPath()`, `url.getQueryString()`, `body.raw`, `headers.get()`) and change its headers (`pm.request.headers.add`, `upsert`, `remove`).
+- Object literals (`{ key: value }`), `Object.keys(...)`, `startsWith` and `endsWith` in script expressions.
+
+### Changes
+
+- Security policy (`SECURITY.md`) with private vulnerability reporting, advisories and recommendations for corporate use.
+- Terms of use: recommended use, disclaimer and limitation of liability (including misuse), indemnification; collection scripts and `pm.sendRequest` explained.
+
 ## 0.4 - 2026-11-30 (release 0.4.11)
 
 ### New

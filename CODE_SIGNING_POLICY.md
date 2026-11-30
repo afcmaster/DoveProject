@@ -18,8 +18,8 @@ Signed Windows releases are planned through the [SignPath Foundation](https://si
 
 | Role | Members |
 |---|---|
-| Committers and reviewers | [afcmaster](https://github.com/afcmaster) |
-| Approvers | [afcmaster](https://github.com/afcmaster) (repository owner) |
+| Committers and reviewers | Anderson Ferreira Carvalho ([afcmaster](https://github.com/afcmaster)) |
+| Approvers | Anderson Ferreira Carvalho ([afcmaster](https://github.com/afcmaster)), repository owner |
 
 - Committers may change the source code directly.
 - Changes from anyone else arrive as pull requests and must be reviewed by a team member before they are merged.

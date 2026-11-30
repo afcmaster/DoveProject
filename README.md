@@ -158,8 +158,8 @@ The look (cards, tabs, pills, colored JSON) and the dove mascot are drawn in cod
 Releases are built only by GitHub Actions from the source in this repository, and every release will need a manual approval before signing.
 Signed releases are planned through the [SignPath Foundation](https://signpath.org) free program for open-source projects. Until then, `Dove.exe` is published unsigned.
 
-- Committers and reviewers: [afcmaster](https://github.com/afcmaster)
-- Approvers: [afcmaster](https://github.com/afcmaster)
+- Committers and reviewers: Anderson Ferreira Carvalho ([afcmaster](https://github.com/afcmaster))
+- Approvers: Anderson Ferreira Carvalho ([afcmaster](https://github.com/afcmaster))
 - Privacy: this program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
 Full policy: [CODE_SIGNING_POLICY.md](CODE_SIGNING_POLICY.md).
@@ -179,6 +179,10 @@ Postman and Insomnia are trademarks of their respective owners. Dove is an indep
 
 Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
 The golden rule is **stay minimal**: no external dependencies, and every feature has to fit the size budget.
+
+## Author
+
+Created and maintained by **Anderson Ferreira Carvalho** ([afcmaster](https://github.com/afcmaster)).
 
 ## License
 

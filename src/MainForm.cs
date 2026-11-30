@@ -601,7 +601,7 @@ namespace Dove
                 "AFCMaster Dove " + L.Version + "\r\n" + L.T("Lightweight portable API client, compatible with Postman collections.") +
                 "\r\n\r\n" + L.T("For testing APIs in controlled environments where you are authorized to do so.") +
                 "\r\n" + L.T("Dove collects nothing and sends nothing except the requests you run.") +
-                "\r\n\r\n" + L.T("Data: ") + store.Dir + "\r\n" + L.T("Log: ") + Log.FilePath + "\r\n\r\nMIT License · " + L.T("Help → Terms of use"), "AFCMaster Dove"));
+                "\r\n\r\n" + L.T("Data: ") + store.Dir + "\r\n" + L.T("Log: ") + Log.FilePath + "\r\n\r\n" + L.T("Created by ") + "Anderson Ferreira Carvalho" + "\r\nMIT License · " + L.T("Help → Terms of use"), "AFCMaster Dove"));
 
             ms.Items.AddRange(new ToolStripItem[] { file, req, envs, cfg, help });
             foreach (ToolStripItem it in new ToolStripItem[] { file, req, envs, cfg, help }) it.ForeColor = Theme.Muted;

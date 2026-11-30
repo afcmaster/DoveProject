@@ -56,10 +56,22 @@ jobs:
           $text = Get-Content CHANGELOG.md -Raw
           $m = [regex]::Match($text, "(?ms)^## " + [regex]::Escape($minor) + "\b.*?(?=^## |\z)")
           $section = if ($m.Success) { ($m.Value -replace "^## [^\r\n]*\r?\n", "").Trim() } else { "See CHANGELOG.md." }
+          $prev = git tag --list "v*" --sort=-v:refname | Where-Object { -not $_.StartsWith("v$minor.") } | Select-Object -First 1
+          $range = if ($prev) { "$prev..HEAD" } else { "HEAD" }
+          $lines = @()
+          foreach ($c in (git log --reverse --format="%H" $range)) {
+            $n = (git rev-list --count $c).Trim()
+            $subject = (git log -1 --format="%s" $c).Trim()
+            $lines += "- build ${n}: $subject"
+          }
+          $since = if ($prev) { " (since " + $prev.Substring(1) + ")" } else { "" }
+          $buildsText = if ($lines.Count -gt 0) { "### Builds in this release$since`n`n" + ($lines -join "`n") } else { "" }
           $notes = @(
             "**AFCMaster Dove** $($env:DOVE_VERSION): a tiny, portable API client for Windows that opens Postman collections.",
             "",
             $section,
+            "",
+            $buildsText,
             "",
             "---",
             "",
@@ -81,3 +93,18 @@ jobs:
             dist/Dove.exe
             dist/Dove-*.zip
           body_path: release-notes.md
+      - name: Keep only the latest build of this release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          $minor = (($env:DOVE_VERSION -split '\.')[0..1]) -join '.'
+          $tags = gh release list --limit 200 --json tagName --jq ".[].tagName"
+          foreach ($t in $tags) {
+            if ($t.StartsWith("v$minor.") -and $t -ne "v$($env:DOVE_VERSION)") {
+              gh release delete $t --yes
+              "Removed release $t (its tag is kept)"
+            }
+          }

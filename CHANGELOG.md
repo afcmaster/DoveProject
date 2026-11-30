@@ -2,7 +2,7 @@
 
 All notable changes to AFCMaster Dove. Versions are `0.MINOR.BUILD`: a new feature raises the minor version and gets a release; fixes and small changes only raise the build number (the commit count).
 
-## 0.4 - 2026-11-30
+## 0.4 - 2026-11-30 (release 0.4.11)
 
 ### New
 
@@ -17,6 +17,8 @@ All notable changes to AFCMaster Dove. Versions are `0.MINOR.BUILD`: a new featu
 - Version number now carries the build number (`0.4.N`), shown in the title bar, About box and log; CI artifacts are named `Dove-0.4.N`.
 - Folder runner in the UI (**Run folder...**, Ctrl+R) with iterations, delay, stop on first failure, per-request results and a copyable report.
 - Terms of use updated for OAuth and client certificates.
+- Releases now include `Dove-<version>.zip` with Dove.exe, a quick start guide, the license, the terms of use and the changelog.
+- Author and copyright holder: Anderson Ferreira Carvalho (license, exe metadata, About box, README).
 
 ## 0.3 - 2026-11-30
 

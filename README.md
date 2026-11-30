@@ -57,7 +57,9 @@ If that folder is not writable, it uses `%LOCALAPPDATA%\AFCMasterDove`.
 - Nested folders, descriptions and saved examples are preserved: the file Dove writes opens in Postman with nothing lost.
 - `{{variables}}` resolved in Postman's order (session › environment › collection › globals), plus dynamic ones (`{{$guid}}`, `{{$timestamp}}`, `{{$isoTimestamp}}`, `{{$randomInt}}`…).
 - Path variables (`/customers/:id`), disabled params and headers.
-- Auth inherited from folders and the collection: **Bearer, Basic, API Key, OAuth 2.0** (existing token), plus **NTLM and Digest** (handled by Windows).
+- Auth inherited from folders and the collection: **Bearer, Basic, API Key, OAuth 2.0**, plus **NTLM and Digest** (handled by Windows).
+- **OAuth 2.0 token requests** from the Auth tab (**Get new access token**): client credentials, password, authorization code with or without PKCE, and implicit. Browser sign-in opens your browser; with a `localhost` redirect Dove picks up the answer by itself, otherwise you paste the address the browser ended on. Expired tokens are refreshed automatically, and client credentials or password tokens are fetched automatically when missing (also from the command line).
+- **Client certificates (mTLS)** in **Settings → Client certificates**, per host and port, like Postman: PFX/P12 with passphrase, PEM certificate plus RSA key, or a certificate from the Windows store. Passphrases are encrypted with Windows (DPAPI).
 - Bodies: **raw** (JSON, XML, text…), **x-www-form-urlencoded**, **form-data** with files, **binary** and **GraphQL**.
 - Cookies are kept for the session.
 
@@ -148,7 +150,7 @@ The look (cards, tabs, pills, colored JSON) and the dove mascot are drawn in cod
 ## Antivirus and firewall
 
 - Plain managed .NET code: no packer, no obfuscation, and it only connects where you tell it to.
-- It never listens on a port, so the Windows firewall prompt does not show up.
+- It does not listen on the network. The only exception is an OAuth browser sign-in with a `localhost` redirect, where Dove waits on `127.0.0.1` (the machine itself) while the sign-in window is open, so the Windows firewall prompt does not show up.
 - The exe is not code-signed yet, so SmartScreen may warn on first run (see [First run on Windows](#first-run-on-windows)). Signing through the SignPath Foundation is in progress: see the [Code signing policy](#code-signing-policy).
 
 ## Code signing policy

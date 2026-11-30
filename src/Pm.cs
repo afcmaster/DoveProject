@@ -379,6 +379,22 @@ namespace Dove
             return null;
         }
 
+        /// <summary>Sets (or adds) one auth parameter, keeping Postman's [{key, value, type}] shape.</summary>
+        public static void SetAuthParam(JObj auth, string key, string value)
+        {
+            var list = AuthParams(auth);
+            foreach (object o in list)
+            {
+                var j = o as JObj;
+                if (j != null && j.Str("key") == key) { j["value"] = value; return; }
+            }
+            var n = new JObj();
+            n["key"] = key;
+            n["value"] = value;
+            n["type"] = "string";
+            list.Add(n);
+        }
+
         public static string[] AuthDefaults(string type)
         {
             switch (type)
@@ -386,7 +402,7 @@ namespace Dove
                 case "bearer": return new[] { "token", "" };
                 case "basic": return new[] { "username", "", "password", "" };
                 case "apikey": return new[] { "key", "", "value", "", "in", "header" };
-                case "oauth2": return new[] { "accessToken", "", "headerPrefix", "Bearer", "addTokenTo", "header" };
+                case "oauth2": return new[] { "grant_type", "authorization_code", "authUrl", "", "accessTokenUrl", "", "clientId", "", "clientSecret", "", "scope", "", "redirect_uri", OAuth.PostmanCallback, "state", "", "username", "", "password", "", "client_authentication", "header", "challengeAlgorithm", "S256", "accessToken", "", "headerPrefix", "Bearer", "addTokenTo", "header" };
                 case "ntlm": return new[] { "username", "", "password", "", "domain", "" };
                 case "digest": return new[] { "username", "", "password", "" };
                 default: return new string[0];

@@ -38,16 +38,36 @@ jobs:
         with:
           name: Dove-${{ env.DOVE_VERSION }}
           path: dist/Dove.exe
+      - name: Release notes from CHANGELOG
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        run: |
+          $minor = (($env:DOVE_VERSION -split '\.')[0..1]) -join '.'
+          $text = Get-Content CHANGELOG.md -Raw
+          $m = [regex]::Match($text, "(?ms)^## " + [regex]::Escape($minor) + ".*?(?=^## |\z)")
+          $section = if ($m.Success) { ($m.Value -replace "^## [^
+]*?
+", "").Trim() } else { "See CHANGELOG.md." }
+          $notes = @(
+            "**AFCMaster Dove** $($env:DOVE_VERSION): a tiny, portable API client for Windows that opens Postman collections.",
+            "",
+            $section,
+            "",
+            "---",
+            "",
+            "Download ``Dove.exe`` below and run it. No installation needed. First run blocked by Windows? See [First run on Windows](https://github.com/afcmaster/DoveProject#first-run-on-windows).",
+            "",
+            "- Purpose: testing APIs in controlled environments. [Terms of Use](https://github.com/afcmaster/DoveProject/blob/main/TERMS.md)",
+            "- Privacy: Dove collects nothing and sends nothing except the requests you run.",
+            "- Code signing: this project uses the [SignPath Foundation](https://signpath.org) for code signing (application in review; this build is unsigned). Built by GitHub Actions from this repository. [Code signing policy](https://github.com/afcmaster/DoveProject/blob/main/CODE_SIGNING_POLICY.md)",
+            "- Full history: [CHANGELOG.md](https://github.com/afcmaster/DoveProject/blob/main/CHANGELOG.md)"
+          ) -join "`n"
+          Set-Content -Path release-notes.md -Value $notes -Encoding utf8
+          Get-Content release-notes.md
       - name: Publish release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
+          name: AFCMaster Dove ${{ env.DOVE_VERSION }}
           files: dist/Dove.exe
-          body: |
-            **AFCMaster Dove** ${{ github.ref_name }}: a tiny, portable API client for Windows that opens Postman collections.
-
-            Download `Dove.exe` below and run it. No installation needed. First run blocked by Windows? See [First run on Windows](https://github.com/afcmaster/DoveProject#first-run-on-windows).
-
-            - Purpose: testing APIs in controlled environments. [Terms of Use](https://github.com/afcmaster/DoveProject/blob/main/TERMS.md)
-            - Privacy: Dove collects nothing and sends nothing except the requests you run.
-            - Code signing: this project uses the [SignPath Foundation](https://signpath.org) for code signing (application in review; this build is unsigned). Built by GitHub Actions from this repository. [Code signing policy](https://github.com/afcmaster/DoveProject/blob/main/CODE_SIGNING_POLICY.md)
+          body_path: release-notes.md

@@ -62,6 +62,12 @@ namespace Dove
             }
             string colPath = args[1], envPath = null, globPath = null, only = null;
             var opt = new SendOptions();
+            try
+            {
+                string cfgPath = Path.Combine(Store.DefaultDir(), "config.json");
+                if (File.Exists(cfgPath)) opt.Certificates = ClientCerts.FromConfig(Json.Parse(File.ReadAllText(cfgPath, Encoding.UTF8)) as JObj);
+            }
+            catch (Exception ex) { Log.Error("client certificates not loaded", ex); }
             for (int i = 2; i < args.Length; i++)
             {
                 switch (args[i])

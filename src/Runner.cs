@@ -15,6 +15,7 @@ namespace Dove
         public bool FollowRedirects = true;
         public int TimeoutMs = 30000;
         public CookieContainer Cookies = new CookieContainer();
+        public List<ClientCert> Certificates = new List<ClientCert>();
     }
 
     public class Prepared
@@ -381,6 +382,12 @@ namespace Dove
                 return ok;
             };
             if (p.Credentials != null) req.Credentials = p.Credentials;
+            var clientCert = ClientCerts.For(o.Certificates, p.Url, log);
+            if (clientCert != null)
+            {
+                req.ClientCertificates.Add(clientCert);
+                log.Add(L.T("client certificate: ") + clientCert.Subject);
+            }
 
             foreach (var h in p.Headers)
             {
@@ -467,6 +474,8 @@ namespace Dove
                     return msg + "\r\n" + L.T("Could not resolve the host name (DNS).");
                 case WebExceptionStatus.Timeout:
                     return L.T("Timed out. ") + msg;
+                case WebExceptionStatus.SecureChannelFailure:
+                    return msg + "\r\n" + L.T("The secure connection could not be set up. If the server requires a client certificate (mTLS), add it in Settings → Client certificates; otherwise check the TLS versions the server accepts.");
                 case WebExceptionStatus.RequestCanceled:
                     return L.T("Request cancelled.");
                 default:

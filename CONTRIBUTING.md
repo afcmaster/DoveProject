@@ -30,7 +30,7 @@ Every test must pass (exit code 0). CI runs the same check on every push.
 - One topic per PR, describing what changed and how you tested it.
 - UI changes need a screenshot and must work at 100%, 125% and 150% display scaling (sizes go through `L.S()`).
 - Keep the existing style: code, comments, docs and commit messages are in English, and colors come from `Theme`.
-- Every new UI text goes through `L.T("English text")` so it can be translated. Translations live only in language packs.
+- Every new UI text goes through `L.T("English text")` so it can be translated. Translations live only in language packs. The English text must not contain " = " (space, equals, space), which separates the text from its translation in a pack.
 
 ## Adding a language
 

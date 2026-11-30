@@ -47,6 +47,11 @@ Dove **does not collect, send or share any information with anyone or anywhere**
 
 The only network traffic Dove creates is the HTTP requests **you** send to the URLs **you** choose. When Windows is configured with a proxy, those requests go through that proxy, as with any Windows application. When you call an HTTPS API, Windows itself may contact the certificate authority of that API to validate its certificate. This is standard Windows behavior and carries no data from Dove.
 
+Two features reach other addresses, always ones **you** configured and only when **you** use them:
+
+- **OAuth 2.0:** when you click **Get new access token**, or a token you obtained expires, Dove contacts the authorization and token URLs set in the request's OAuth 2.0 settings. For browser sign-in it opens your browser on the authorization URL. When the redirect URI is `http://localhost` or `http://127.0.0.1`, Dove waits for the browser's answer on `127.0.0.1` only (the machine itself, not the network), and only while the sign-in window is open.
+- **Client certificates (mTLS):** a certificate you set up is sent only to the host (and port) you chose, as part of the TLS connection.
+
 **Help → Project page** opens the project's web page in your browser, and only when you click it.
 
 ## 5. Local files
@@ -59,7 +64,7 @@ Everything Dove stores stays on the machine where it runs, in plain files next t
 
 The log never contains header values, tokens, query strings or request and response bodies. It is never sent anywhere: you decide whether to share it.
 
-Collections and environments can contain secrets such as tokens and passwords. Dove stores them as plain text, just as Postman exports them. Protecting those files and removing them when you are done is your responsibility.
+Collections and environments can contain secrets such as tokens and passwords. Dove stores them as plain text, just as Postman exports them. OAuth access tokens you obtain are saved in the request's auth settings, like a token you paste; refresh tokens are kept in memory only and are gone when Dove closes. Client certificate settings are stored in `dove-data\config.json` with their passphrases encrypted by Windows (DPAPI) for your user on that machine. Protecting those files and removing them when you are done is your responsibility.
 
 ## 6. Your responsibility
 

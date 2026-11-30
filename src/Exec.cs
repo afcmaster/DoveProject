@@ -36,6 +36,8 @@ namespace Dove
             o.Log.AddRange(pre.Log);
             o.Tests.AddRange(pre.Tests);
 
+            OAuth.EnsureToken(item, vars, opt, o.Log);
+
             Prepared p;
             try { p = Runner.Prepare(item, vars, o.Log); }
             catch (Exception ex)

@@ -1,0 +1,43 @@
+# Changelog
+
+All notable changes to AFCMaster Dove. Versions are `0.MINOR.BUILD`: a new feature raises the minor version and gets a release; fixes and small changes only raise the build number (the commit count).
+
+## 0.4 - 2026-11-30
+
+### New
+
+- **OAuth 2.0 token requests** from the Auth tab (**Get new access token**, **Refresh token**, **Clear token**), using the fields Postman exports: client credentials, password, authorization code with or without PKCE, and implicit.
+- Browser sign-in opens your browser. With a `localhost` redirect Dove picks up the answer by itself on `127.0.0.1`; with any other redirect (such as Postman's callback) you paste the address the browser ended on. The `state` is always checked.
+- Expired tokens are refreshed automatically when a refresh token is known. Client credentials and password tokens are fetched automatically when missing, also from the command line.
+- **Client certificates (mTLS)** in **Settings → Client certificates**, per host (wildcards allowed) and port: PFX/P12 with passphrase, PEM certificate plus RSA key (PKCS#1 or PKCS#8), or a certificate from the Windows store. Passphrases are encrypted with Windows (DPAPI). The command line uses the same certificates.
+- Clearer error when a secure connection fails, pointing to client certificates.
+
+### Changes
+
+- Version number now carries the build number (`0.4.N`), shown in the title bar, About box and log; CI artifacts are named `Dove-0.4.N`.
+- Folder runner in the UI (**Run folder...**, Ctrl+R) with iterations, delay, stop on first failure, per-request results and a copyable report.
+- Terms of use updated for OAuth and client certificates.
+
+## 0.3 - 2026-11-30
+
+### New
+
+- Terms of use (`TERMS.md`), shown in **Help → Terms of use**: testing APIs in controlled environments, no data collection.
+- Code signing policy and first-run instructions for Windows SmartScreen.
+
+### Changes
+
+- The startup diagnostics read proxy settings from the registry, so Dove makes no network access when it starts.
+
+## 0.2 - 2026-11-30
+
+### New
+
+- Language packs: English by default, Brazilian Portuguese included, more languages through `.lang` files.
+- `tools/check-languages.ps1` lists missing translations.
+
+## 0.1 - 2026-11-30
+
+### New
+
+- First public release: imports Postman collections v2.0/v2.1, environments and globals; variables, path variables, inherited auth, all body types, cookies; common `pm.*` scripts without a JavaScript engine; web-like UI with the dove mascot; `dove.log` troubleshooting log; command-line runner.

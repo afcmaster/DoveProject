@@ -33,6 +33,9 @@ namespace Dove
         TabPage tpParams, tpAuth, tpHeaders, tpBody, tpScripts, tpVars, tpInfo;
         KvGrid paramsGrid, pathGrid, headersGrid, urlencGrid, formGrid, authGrid, colVarsGrid;
         ComboBox authType;
+        Panel oauthBar;
+        Label oauthStatus;
+        PillButton oauthGet, oauthRefresh, oauthClear;
         Label authInfo;
         ComboBox bodyMode, rawLang;
         TextBox bodyText, gqlQuery, gqlVars, fileBox, preScript, testScript, nameBox, descBox;
@@ -198,7 +201,22 @@ namespace Dove
             authTop.Controls.Add(authInfo);
             authGrid = new KvGrid(KvGrid.Flag.None, false) { FixedKeys = false };
             authGrid.Changed += (s, e) => Edit(null);
+            oauthBar = new Panel { Dock = DockStyle.Top, Height = L.S(46), Padding = new Padding(0, L.S(4), 0, L.S(6)), Visible = false };
+            oauthGet = new PillButton { Text = L.T("Get new access token"), Dock = DockStyle.Left, Width = L.S(200) };
+            oauthGet.Click += (s, e) => GetToken();
+            oauthRefresh = new PillButton { Primary = false, Text = L.T("Refresh token"), Dock = DockStyle.Left, Width = L.S(140), Font = Theme.UiFont };
+            oauthRefresh.Click += (s, e) => RefreshTokenNow();
+            oauthClear = new PillButton { Primary = false, Text = L.T("Clear token"), Dock = DockStyle.Left, Width = L.S(120), Font = Theme.UiFont };
+            oauthClear.Click += (s, e) => ClearToken();
+            oauthStatus = new Label { Dock = DockStyle.Fill, ForeColor = Theme.Muted, TextAlign = ContentAlignment.MiddleLeft, Padding = new Padding(L.S(12), 0, 0, 0), AutoEllipsis = true };
+            oauthBar.Controls.Add(oauthStatus);
+            oauthBar.Controls.Add(oauthClear);
+            oauthBar.Controls.Add(new Panel { Dock = DockStyle.Left, Width = L.S(8) });
+            oauthBar.Controls.Add(oauthRefresh);
+            oauthBar.Controls.Add(new Panel { Dock = DockStyle.Left, Width = L.S(8) });
+            oauthBar.Controls.Add(oauthGet);
             tpAuth.Controls.Add(authGrid);
+            tpAuth.Controls.Add(oauthBar);
             tpAuth.Controls.Add(authTop);
 
             tpHeaders = new TabPage("Headers");
@@ -538,6 +556,12 @@ namespace Dove
             miFollow.CheckedChanged += (s, e) => { options.FollowRedirects = miFollow.Checked; store.Config["followRedirects"] = options.FollowRedirects; store.SaveConfig(); };
             cfg.DropDownItems.Add(miVerifySsl);
             cfg.DropDownItems.Add(miFollow);
+            cfg.DropDownItems.Add(L.T("Client certificates (mTLS)..."), null, (s, e) =>
+            {
+                using (var f = new CertsForm(options.Certificates)) f.ShowDialog(this);
+                ClientCerts.ToConfig(store.Config, options.Certificates);
+                store.SaveConfig();
+            });
             cfg.DropDownItems.Add(L.T("Timeout..."), null, (s, e) =>
             {
                 string v = Prompt(L.T("Timeout in seconds"), (options.TimeoutMs / 1000).ToString());
@@ -910,6 +934,128 @@ namespace Dove
             try { paramsSplit.SplitterDistance = Math.Max(L.S(80), paramsSplit.Height - paramsSplit.SplitterWidth - want); } catch { }
         }
 
+        // ================= OAuth 2.0 =================
+
+        JObj OAuthAuth(out ItemRef from)
+        {
+            from = null;
+            if (current == null) return null;
+            var a = Pm.AuthHolder(current).Obj("auth");
+            if (a != null && a.Str("type") == "oauth2") { from = current; return a; }
+            return null;
+        }
+
+        Func<string, string> OAuthParams(JObj auth)
+        {
+            return OAuth.Params(auth, Exec.MakeResolver(store, SelectedEnv(), current.Doc, session));
+        }
+
+        void UpdateOAuthStatus()
+        {
+            ItemRef from;
+            var auth = OAuthAuth(out from);
+            if (auth == null) return;
+            var P = OAuthParams(auth);
+            var t = OAuth.Cached(P);
+            string token = Pm.AuthParam(auth, "accessToken") ?? "";
+            oauthRefresh.Enabled = t != null && !string.IsNullOrEmpty(t.Refresh);
+            oauthClear.Enabled = token.Length > 0;
+            oauthStatus.ForeColor = Theme.Muted;
+            if (t != null && t.Access == token) oauthStatus.Text = t.Describe();
+            else oauthStatus.Text = token.Length > 0 ? L.T("token set") : L.T("no token yet (") + OAuth.Grant(P) + ")";
+        }
+
+        void RebindAuthGrid(JObj auth)
+        {
+            bool was = loading;
+            loading = true;
+            authGrid.Bind(Pm.AuthParams(auth));
+            loading = was;
+        }
+
+        void TokenDone(JObj auth, Func<string, string> P, ItemRef from, TokenInfo t)
+        {
+            OAuth.Store(auth, P, t, from.Doc);
+            UpdateTitle();
+            RebindAuthGrid(auth);
+            UpdateOAuthStatus();
+            oauthStatus.ForeColor = Theme.Ok;
+        }
+
+        void GetToken()
+        {
+            ItemRef from;
+            var auth = OAuthAuth(out from);
+            if (auth == null) return;
+            Validate();
+            var P = OAuthParams(auth);
+            string grant = OAuth.Grant(P);
+            if (OAuth.Interactive(grant))
+            {
+                try
+                {
+                    using (var f = new OAuthForm(P, auth, options))
+                        if (f.ShowDialog(this) == DialogResult.OK && f.Result != null) TokenDone(auth, P, from, f.Result);
+                }
+                catch (Exception ex) { oauthStatus.ForeColor = Theme.Bad; oauthStatus.Text = ex.Message; }
+                return;
+            }
+            RunTokenStep(auth, P, from, log => grant == "client_credentials" ? OAuth.ClientCredentials(P, auth, options, log) : OAuth.Password(P, auth, options, log));
+        }
+
+        void RefreshTokenNow()
+        {
+            ItemRef from;
+            var auth = OAuthAuth(out from);
+            if (auth == null) return;
+            var P = OAuthParams(auth);
+            var t = OAuth.Cached(P);
+            if (t == null || string.IsNullOrEmpty(t.Refresh)) return;
+            RunTokenStep(auth, P, from, log => OAuth.RefreshToken(P, auth, t.Refresh, options, log));
+        }
+
+        void ClearToken()
+        {
+            ItemRef from;
+            var auth = OAuthAuth(out from);
+            if (auth == null) return;
+            OAuth.Forget(auth, OAuthParams(auth), from.Doc);
+            UpdateTitle();
+            RebindAuthGrid(auth);
+            UpdateOAuthStatus();
+        }
+
+        void RunTokenStep(JObj auth, Func<string, string> P, ItemRef from, Func<List<string>, TokenInfo> step)
+        {
+            oauthGet.Enabled = oauthRefresh.Enabled = false;
+            oauthStatus.ForeColor = Theme.Muted;
+            oauthStatus.Text = L.T("Requesting a token...");
+            var t = new Thread(() =>
+            {
+                var log = new List<string>();
+                TokenInfo tok = null;
+                string err = null;
+                try { tok = step(log); } catch (Exception ex) { err = ex.Message; }
+                try
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        oauthGet.Enabled = true;
+                        if (err != null)
+                        {
+                            UpdateOAuthStatus();
+                            oauthStatus.ForeColor = Theme.Bad;
+                            oauthStatus.Text = err;
+                            return;
+                        }
+                        TokenDone(auth, P, from, tok);
+                    }));
+                }
+                catch { }
+            }) { IsBackground = true };
+            t.Start();
+        }
+
         void BindAuth()
         {
             bool was = loading;
@@ -939,8 +1085,10 @@ namespace Dove
                 authInfo.Text = eff == null ? L.T("inheriting: no auth") : L.T("inheriting from ") + "\"" + from.Name + "\" (" + eff.Str("type") + ")";
             }
             else if (type == "digest" || type == "ntlm") authInfo.Text = L.T("credentials handled by Windows");
-            else if (type == "oauth2") authInfo.Text = L.T("use an already obtained accessToken (login flow not included)");
+            else if (type == "oauth2") authInfo.Text = L.T("Postman grant types: authorization code (with or without PKCE), implicit, password, client credentials");
             else authInfo.Text = "";
+            oauthBar.Visible = type == "oauth2";
+            if (type == "oauth2") UpdateOAuthStatus();
             loading = was;
         }
 
@@ -1329,6 +1477,7 @@ namespace Dove
             if (v is bool) options.VerifySsl = (bool)v;
             v = store.Config["followRedirects"];
             if (v is bool) options.FollowRedirects = (bool)v;
+            options.Certificates = ClientCerts.FromConfig(store.Config);
             int t = ConfigInt("timeoutMs", 30000);
             if (t > 0) options.TimeoutMs = t;
             int w = ConfigInt("w", 0), h = ConfigInt("h", 0);

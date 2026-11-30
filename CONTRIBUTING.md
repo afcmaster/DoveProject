@@ -2,6 +2,8 @@
 
 Thanks for your interest! Issues and pull requests are welcome. Please write them in English.
 
+**Security problems are not reported in issues.** Use the private **Report a vulnerability** form in the Security tab, as described in [SECURITY.md](SECURITY.md).
+
 ## Principles
 
 1. **Minimal.** No NuGet packages, extra DLLs or files next to the exe. If a feature needs a library, write just the part you use, or open an issue to discuss it first.

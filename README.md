@@ -171,9 +171,14 @@ By using Dove you agree to the [Terms of Use](TERMS.md). In short:
 - **Purpose:** testing APIs in controlled environments where you are authorized to do so.
 - **Not allowed:** unauthorized access or testing, load or denial-of-service tests, network or vulnerability scanning without written permission, and getting around an organization's policies.
 - **Privacy:** no data collection and no data sharing. Requests go only to the URLs you choose. Files stay on the machine, and the log contains no secrets.
-- **No warranty:** provided "as is" under the MIT License.
+- **Recommended use, your responsibility:** we recommend Dove for authorized API testing in controlled environments. You decide how to use it and you are responsible for that use.
+- **No warranty, no liability for misuse:** provided "as is" under the MIT License. You use it at your own risk, and the authors are not liable for damage or for misuse (for example, testing systems without authorization).
 
 Postman and Insomnia are trademarks of their respective owners. Dove is an independent project, not affiliated with them.
+
+## Security
+
+Found a vulnerability? Report it privately through the repository's **Security** tab (**Report a vulnerability**), not in a public issue. The [Security Policy](SECURITY.md) explains supported versions, response times, advisories, how Dove is designed and our recommendations for corporate use (verifying the download, protecting secrets, allow-listing).
 
 ## Contributing
 

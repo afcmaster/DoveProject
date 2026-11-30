@@ -142,7 +142,7 @@ No Visual Studio or SDK needed: the C# compiler ships with Windows.
 build.cmd
 ```
 
-The output is `dist\Dove.exe`. The code in `src\` is C# 5 on .NET Framework 4.x (WinForms) and uses no external package.
+The output is `dist\Dove.exe`. Its version is `0.3.N`, where `N` is the build number (the commit count, so every commit gets a higher number). The code in `src\` is C# 5 on .NET Framework 4.x (WinForms) and uses no external package.
 The look (cards, tabs, pills, colored JSON) and the dove mascot are drawn in code with GDI+, so the exe contains no image files.
 
 ## Antivirus and firewall

@@ -1,0 +1,39 @@
+AFCMaster Dove - quick start
+============================
+
+A tiny, portable API client for Windows that opens Postman collections.
+No installation: Dove.exe runs from any folder.
+
+1. Before extracting this zip: right-click the zip > Properties > tick "Unblock" > OK.
+   (This stops Windows SmartScreen from asking about Dove.exe later.
+   Already extracted? Run in PowerShell:  Unblock-File .\Dove.exe )
+
+2. Extract to a folder of its own, for example C:\Tools\Dove\
+   Dove keeps its data (dove-data\) and its log (dove.log) in that folder.
+
+3. Run Dove.exe.
+
+4. In Postman, export your collection (format v2.1) and your environment.
+   In Dove, click "+" (or drag the .json files onto the window) to import them,
+   then pick the environment at the top right.
+
+5. Pick a request on the left and click Send (Ctrl+Enter).
+   To run a whole folder: right-click it > Run folder... (Ctrl+R).
+
+Useful settings
+- Settings > Client certificates (mTLS): certificates per host (PFX, PEM or Windows store).
+- Auth tab > OAuth 2.0 > Get new access token.
+- Settings > Verify SSL certificate: turn off only for test servers with self-signed certificates.
+- Settings > Language: English (default) or Portuguese.
+
+Something blocked on this machine?
+Open dove.log (Help > Open log). It shows the Windows/.NET details and the
+exact reason for each failure (proxy, DNS, certificate, clock). It never
+contains tokens, headers or bodies.
+
+Purpose and privacy
+Dove is for testing APIs in controlled environments where you are authorized
+to do so. It collects nothing and sends nothing except the requests you run.
+See TERMS.md.
+
+Project page: https://github.com/afcmaster/DoveProject

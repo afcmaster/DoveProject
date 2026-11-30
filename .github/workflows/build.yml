@@ -34,10 +34,20 @@ jobs:
           $v = (Get-Content dist/version.txt).Trim()
           "DOVE_VERSION=$v" >> $env:GITHUB_ENV
           "Dove $v"
+      - name: Package zip
+        shell: pwsh
+        run: |
+          $pkg = "dist/pkg"
+          New-Item -ItemType Directory -Force $pkg | Out-Null
+          Copy-Item dist/Dove.exe, packaging/QUICKSTART.txt, LICENSE, TERMS.md, CHANGELOG.md $pkg
+          Compress-Archive -Path "$pkg/*" -DestinationPath "dist/Dove-$($env:DOVE_VERSION).zip" -Force
+          Get-ChildItem dist/*.zip | ForEach-Object { "$($_.Name) $($_.Length) bytes" }
       - uses: actions/upload-artifact@v4
         with:
           name: Dove-${{ env.DOVE_VERSION }}
-          path: dist/Dove.exe
+          path: |
+            dist/Dove.exe
+            dist/Dove-*.zip
       - name: Release notes from CHANGELOG
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
@@ -53,7 +63,7 @@ jobs:
             "",
             "---",
             "",
-            "Download ``Dove.exe`` below and run it. No installation needed. First run blocked by Windows? See [First run on Windows](https://github.com/afcmaster/DoveProject#first-run-on-windows).",
+            "Download ``Dove-$($env:DOVE_VERSION).zip`` (Dove.exe with a quick start guide) or ``Dove.exe`` alone, below. No installation needed. First run blocked by Windows? See [First run on Windows](https://github.com/afcmaster/DoveProject#first-run-on-windows).",
             "",
             "- Purpose: testing APIs in controlled environments. [Terms of Use](https://github.com/afcmaster/DoveProject/blob/main/TERMS.md)",
             "- Privacy: Dove collects nothing and sends nothing except the requests you run.",
@@ -67,5 +77,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           name: AFCMaster Dove ${{ env.DOVE_VERSION }}
-          files: dist/Dove.exe
+          files: |
+            dist/Dove.exe
+            dist/Dove-*.zip
           body_path: release-notes.md

@@ -33,7 +33,7 @@ On a locked-down VM, a customer's server or a fresh test machine, you often just
 
 ## Getting started
 
-1. Download `Dove.exe` from [Releases](https://github.com/afcmaster/DoveProject/releases).
+1. Download `Dove-<version>.zip` (Dove.exe plus a quick start guide) or `Dove.exe` alone from [Releases](https://github.com/afcmaster/DoveProject/releases). With the zip, right-click it > Properties > **Unblock** before extracting, so Windows does not ask about Dove.exe later.
 2. Run it. If Windows warns that the file came from the internet, see [First run on Windows](#first-run-on-windows).
 3. **File → Import** (Ctrl+O), or drop the collection and environment `.json` files on the window.
 4. Pick a request on the left and click **Send** (Ctrl+Enter).

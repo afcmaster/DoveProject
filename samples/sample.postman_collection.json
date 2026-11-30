@@ -1,0 +1,123 @@
+{
+	"info": {
+		"_postman_id": "8b1f0c3e-0000-4000-8000-000000000001",
+		"name": "Dove Sample",
+		"description": "Sample collection: variables, inherited auth, nested folders, scripts and several body types. Uses https://httpbin.org.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+	},
+	"auth": {
+		"type": "bearer",
+		"bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+	},
+	"variable": [
+		{ "key": "base", "value": "https://httpbin.org" },
+		{ "key": "token", "value": "initial-token" }
+	],
+	"item": [
+		{
+			"name": "Auth",
+			"item": [
+				{
+					"name": "Get token",
+					"event": [{
+						"listen": "test",
+						"script": { "type": "text/javascript", "exec": [
+							"pm.test(\"Status 200\", function () {",
+							"    pm.response.to.have.status(200);",
+							"});",
+							"var jsonData = pm.response.json();",
+							"pm.collectionVariables.set(\"token\", jsonData.json.access_token);",
+							"pm.environment.set(\"user\", jsonData.json.user.name);",
+							"pm.test(\"Has a token\", () => {",
+							"    pm.expect(jsonData.json.access_token).to.be.a('string');",
+							"    pm.expect(jsonData.json.user.roles).to.include('admin');",
+							"});"
+						]}
+					}],
+					"request": {
+						"auth": { "type": "noauth" },
+						"method": "POST",
+						"header": [],
+						"body": {
+							"mode": "raw",
+							"raw": "{\n  \"access_token\": \"abc-{{$randomInt}}\",\n  \"user\": { \"name\": \"Alice\", \"roles\": [\"admin\", \"dev\"] }\n}",
+							"options": { "raw": { "language": "json" } }
+						},
+						"url": { "raw": "{{base}}/anything/login", "host": ["{{base}}"], "path": ["anything", "login"] }
+					}
+				}
+			]
+		},
+		{
+			"name": "Customers",
+			"item": [
+				{
+					"name": "Queries",
+					"item": [
+						{
+							"name": "Get customer by id",
+							"event": [{ "listen": "test", "script": { "exec": [
+								"pm.test('inherited auth was sent', function () {",
+								"  var h = pm.response.json().headers;",
+								"  pm.expect(h.Authorization).to.include('Bearer abc-');",
+								"});",
+								"pm.test('query and path variable', function () {",
+								"  pm.expect(pm.response.json().args.active).to.eql('true');",
+								"  pm.expect(pm.response.json().url).to.include('/anything/customers/42');",
+								"});",
+								"if (pm.response.code === 200) { console.log('customer ok for', pm.environment.get('user')); }"
+							]}}],
+							"request": {
+								"method": "GET",
+								"header": [{ "key": "X-Origin", "value": "dove" }, { "key": "X-Disabled", "value": "not-sent", "disabled": true }],
+								"url": {
+									"raw": "{{base}}/anything/customers/:id?active=true",
+									"host": ["{{base}}"],
+									"path": ["anything", "customers", ":id"],
+									"query": [{ "key": "active", "value": "true" }, { "key": "debug", "value": "1", "disabled": true }],
+									"variable": [{ "key": "id", "value": "42" }]
+								}
+							}
+						}
+					]
+				},
+				{
+					"name": "Create (form)",
+					"event": [{ "listen": "test", "script": { "exec": [
+						"pm.test('form received', function () { pm.expect(pm.response.json().form.name).to.eql('Jane Doe'); });"
+					]}}],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": { "mode": "urlencoded", "urlencoded": [ { "key": "name", "value": "Jane Doe" }, { "key": "state", "value": "CA" } ] },
+						"url": "{{base}}/post"
+					}
+				},
+				{
+					"name": "Send multipart",
+					"event": [{ "listen": "test", "script": { "exec": [
+						"pm.test('multipart received', function () { pm.expect(pm.response.json().form.field).to.eql('value'); });"
+					]}}],
+					"request": {
+						"method": "POST",
+						"header": [],
+						"body": { "mode": "formdata", "formdata": [ { "key": "field", "value": "value", "type": "text" } ] },
+						"url": "{{base}}/post"
+					}
+				}
+			]
+		},
+		{
+			"name": "Basic auth",
+			"event": [{ "listen": "test", "script": { "exec": [
+				"pm.test('authenticated', function () { pm.response.to.have.status(200); pm.expect(pm.response.json().authenticated).to.be.true; });"
+			]}}],
+			"request": {
+				"auth": { "type": "basic", "basic": [ { "key": "username", "value": "u" }, { "key": "password", "value": "p" } ] },
+				"method": "GET",
+				"header": [],
+				"url": "{{base}}/basic-auth/u/p"
+			}
+		}
+	]
+}

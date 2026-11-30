@@ -1,0 +1,6 @@
+dist/
+dove-data/
+dove.log
+dove.log.1
+*.tmp
+*.pdb

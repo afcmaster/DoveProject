@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>AFCMaster Dove</title>
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#2563eb"/></linearGradient></defs>
+  <circle cx="128" cy="128" r="127" fill="url(#g)"/>
+  <g transform="translate(36 52) scale(1.92)">
+    <path d="M14 47 C11 54 9 61 6 70" fill="none" stroke="#507828" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M12 52 Q3 48 0 54 Q7 58 12 52 Z" fill="#6ea03c"/><path d="M11 56 Q19 55 21 62 Q13 63 11 56 Z" fill="#6ea03c"/><path d="M8 62 Q0 59 -2 66 Q5 69 8 62 Z" fill="#6ea03c"/><path d="M7 66 Q14 66 15 73 Q8 74 7 66 Z" fill="#6ea03c"/>
+    <path d="M21 44 L12 47 L21 49 Z" fill="#f5b43c"/>
+    <path d="M20 46 C20 39 26 35 32 37 C37 38 41 42 46 46 C56 52 70 52 94 42 C88 50 84 54 88 60 C78 58 70 62 62 64 C46 70 30 64 25 55 C23 51 20 50 20 46 Z" fill="#fff"/>
+    <path d="M40 48 C36 34 42 20 56 10 C56 18 60 22 66 22 C64 28 68 32 76 32 C72 40 64 48 54 52 C48 54 42 52 40 48 Z" fill="#fff"/>
+    <circle cx="28" cy="42" r="1.8" fill="#283246"/>
+  </g>
+</svg>

@@ -1,0 +1,111 @@
+<p align="center"><img src="docs/dove.svg" width="120" alt="Dove"></p>
+
+<h1 align="center">AFCMaster Dove</h1>
+
+<p align="center"><b>A tiny, portable API client for Windows that opens Postman collections.</b><br>
+One ~190 KB <code>Dove.exe</code>. No installer, no runtime to download, no account, no cloud.</p>
+
+![Dove](docs/screenshot.png)
+
+## Why
+
+Postman, Insomnia and Bruno are great, but they weigh 100–500 MB, need an installer and sometimes a login.
+On a locked-down VM, a customer's server or a fresh test machine, you often just want to **copy one file, import the collection and call the API**.
+
+| | Dove |
+|---|---|
+| Size | ~190 KB, a single file |
+| Install | none: copy and run |
+| Dependencies | only what ships with Windows (the built-in .NET Framework 4.x) |
+| Runs on | Windows 8, 10, 11 and Windows Server 2012 or newer; x64, x86 and ARM64 |
+| GPU | not needed (works in VMs without graphics acceleration) |
+| Network | uses the Windows proxy and certificate store, so it works on corporate networks |
+
+## Getting started
+
+1. Download `Dove.exe` from [Releases](https://github.com/afcmaster/DoveProject/releases).
+2. Run it. If SmartScreen warns that the file came from the internet, click **More info → Run anyway**, or use *Properties → Unblock*.
+3. **File → Import** (Ctrl+O), or drop the collection and environment `.json` files on the window.
+4. Pick a request on the left and click **Send** (Ctrl+Enter).
+
+Dove keeps its data in a `dove-data` folder next to the exe, in plain Postman format, so you can carry it on a USB stick.
+If that folder is not writable, it uses `%LOCALAPPDATA%\AFCMasterDove`.
+
+### Postman compatibility
+
+- Collections **v2.0 and v2.1**, full data dumps, environments and globals.
+- Nested folders, descriptions and saved examples are preserved: the file Dove writes opens in Postman with nothing lost.
+- `{{variables}}` resolved in Postman's order (session › environment › collection › globals), plus dynamic ones (`{{$guid}}`, `{{$timestamp}}`, `{{$isoTimestamp}}`, `{{$randomInt}}`…).
+- Path variables (`/customers/:id`), disabled params and headers.
+- Auth inherited from folders and the collection: **Bearer, Basic, API Key, OAuth 2.0** (existing token), plus **NTLM and Digest** (handled by Windows).
+- Bodies: **raw** (JSON, XML, text…), **x-www-form-urlencoded**, **form-data** with files, **binary** and **GraphQL**.
+- Cookies are kept for the session.
+
+### Scripts (`pm.*`)
+
+Dove does **not** bundle a JavaScript engine, which would cost megabytes.
+Instead it runs the common subset of Postman scripts:
+
+- store response values in variables: `pm.environment.set("token", pm.response.json().access_token)`, `pm.collectionVariables.set`, `pm.globals.set`, `postman.setEnvironmentVariable`…;
+- `pm.test(...)` with `pm.response.to.have.status(200)` and `pm.expect(x).to.eql / include / be.a / have.property / be.below…`;
+- `var data = pm.response.json()`, `JSON.parse(responseBody)`, `if (...) { ... } else { ... }`, `console.log`.
+
+Any line it does not understand is listed in the **Console** tab as "not executed". Nothing is skipped silently.
+Signing scripts that use `crypto-js`, and `pm.sendRequest`, are not supported yet.
+
+### Command line
+
+```
+Dove.exe run my.postman_collection.json -e my.postman_environment.json
+Dove.exe run my.postman_collection.json -r "Folder/Request" -k
+```
+
+Runs the requests in order, prints status and test results, and exits with code 1 if a test fails (handy for CI).
+`-k` skips SSL certificate checks, `-g` loads globals and `--timeout` sets the timeout in ms.
+
+### Troubleshooting log
+
+Dove writes `dove.log` next to `Dove.exe` (or to `%LOCALAPPDATA%\AFCMasterDove` if that folder is read-only), so you can see what blocks it on a given machine:
+
+- at startup: Windows and .NET versions, 32/64-bit, language, display scale, write permission, enabled TLS versions, system proxy and fonts;
+- one line per request: method, URL without the query string, status, time and size;
+- every failure in detail: DNS, refused connection, timeout, proxy authentication (407) and certificate problems with the full chain, plus a hint (HTTPS inspection by a corporate firewall, missing root CA, wrong clock, blocked revocation check).
+
+Header values, tokens, query strings and bodies are never written to the log. **Help → Open log** opens it.
+
+### Shortcuts
+
+| Key | Action |
+|---|---|
+| Ctrl+Enter | Send / cancel |
+| Ctrl+S | Save all |
+| Ctrl+O | Import |
+| Ctrl+E | Edit variables |
+| Ctrl+L | Go to URL |
+| F2 / Del | Rename / delete in the tree |
+
+## Build
+
+No Visual Studio or SDK needed: the C# compiler ships with Windows.
+
+```
+build.cmd
+```
+
+The output is `dist\Dove.exe`. The code in `src\` is C# 5 on .NET Framework 4.x (WinForms) and uses no external package.
+The look (cards, tabs, pills, colored JSON) and the dove mascot are drawn in code with GDI+, so the exe contains no image files.
+
+## Antivirus and firewall
+
+- Plain managed .NET code: no packer, no obfuscation, and it only connects where you tell it to.
+- It never listens on a port, so the Windows firewall prompt does not show up.
+- The exe is not code-signed yet, so SmartScreen may warn on first run. Free open-source signing is on the roadmap.
+
+## Contributing
+
+Contributions are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md).
+The golden rule is **stay minimal**: no external dependencies, and every feature has to fit the size budget.
+
+## License
+
+[MIT](LICENSE).

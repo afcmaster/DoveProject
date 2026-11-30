@@ -71,7 +71,7 @@ namespace Dove
             {
                 if (TryCall(s, "pm." + sc + ".set(", out args)) return DoSet(sc, args);
                 if (TryCall(s, "pm." + sc + ".unset(", out args)) return DoUnset(sc, args);
-                if (TryCall(s, "pm." + sc + ".clear(", out args)) { Log.Add("⚠ " + "skipped: " + Short(s)); return false; }
+                if (TryCall(s, "pm." + sc + ".clear(", out args)) { Log.Add("⚠ " + L.T("skipped: ") + Short(s)); return false; }
             }
             if (TryCall(s, "postman.setEnvironmentVariable(", out args)) return DoSet("environment", args);
             if (TryCall(s, "postman.setGlobalVariable(", out args)) return DoSet("globals", args);
@@ -105,7 +105,7 @@ namespace Dove
                 }
             }
 
-            Log.Add("⚠ " + "not executed" + " (" + scriptLabel + "): " + Short(s));
+            Log.Add("⚠ " + L.T("not executed") + " (" + scriptLabel + "): " + Short(s));
             return false;
         }
 
@@ -114,12 +114,12 @@ namespace Dove
             var a = SplitTop(args, ',');
             if (a.Count < 1) return false;
             object n = Eval(a[0]);
-            if (n == Unknown) { Log.Add("⚠ " + "unrecognized variable name: " + a[0].Trim()); return false; }
+            if (n == Unknown) { Log.Add("⚠ " + L.T("unrecognized variable name: ") + a[0].Trim()); return false; }
             string name = Text(n);
             object v = a.Count > 1 ? Eval(a[1]) : (object)"";
             if (v == Unknown)
             {
-                Log.Add("⚠ " + "value not evaluated for " + name + ": " + Short(a[1]));
+                Log.Add("⚠ " + L.T("value not evaluated for ") + name + ": " + Short(a[1]));
                 return false;
             }
             string value = v == null ? "" : Text(v);
@@ -160,7 +160,7 @@ namespace Dove
                     if (Env == null)
                     {
                         Vars.Session[name] = value;
-                        Log.Add("⚠ " + "no environment selected: " + name + " kept for this session only");
+                        Log.Add("⚠ " + L.T("no environment selected: ") + name + L.T(" kept for this session only"));
                         return;
                     }
                     VarList.Set(Env.Values, name, value);
@@ -208,11 +208,11 @@ namespace Dove
             }
             var res = new TestResult { Name = name };
             if (!t.Ok) { res.State = "fail"; res.Detail = t.Detail; }
-            else if (t.Assertions == 0 && t.Unknown > 0) { res.State = "skip"; res.Detail = "assertions not recognized (see Console)"; }
+            else if (t.Assertions == 0 && t.Unknown > 0) { res.State = "skip"; res.Detail = L.T("assertions not recognized (see Console)"); }
             else
             {
                 res.State = "ok";
-                if (t.Unknown > 0) res.Detail = t.Unknown + " line(s) not evaluated";
+                if (t.Unknown > 0) res.Detail = t.Unknown + L.T(" line(s) not evaluated");
             }
             Tests.Add(res);
         }
@@ -242,7 +242,7 @@ namespace Dove
             if (!rest.StartsWith("=")) return false;
             bool? c = Cond(rest.Substring(1));
             var tr = new TestResult { Name = n == Unknown ? "?" : Text(n) };
-            if (!c.HasValue) { tr.State = "skip"; tr.Detail = "expression not recognized"; }
+            if (!c.HasValue) { tr.State = "skip"; tr.Detail = L.T("expression not recognized"); }
             else tr.State = c.Value ? "ok" : "fail";
             Tests.Add(tr);
             return true;
@@ -270,7 +270,7 @@ namespace Dove
             }
             if (!c.HasValue)
             {
-                Log.Add("⚠ " + "condition not evaluated, if block skipped: " + Short(s.Substring(0, close + 1)));
+                Log.Add("⚠ " + L.T("condition not evaluated, if block skipped: ") + Short(s.Substring(0, close + 1)));
                 return false;
             }
             string branch = c.Value ? thenPart : elsePart;
@@ -306,7 +306,7 @@ namespace Dove
                             if (v == Unknown) return null;
                             if (v is JNum) r = code == (int)((JNum)v).Value;
                             else r = string.Equals(Text(v), Response == null ? "" : Response.StatusText, StringComparison.OrdinalIgnoreCase);
-                            lastAssertDetail = "expected status " + Text(v) + ", got " + code;
+                            lastAssertDetail = L.T("expected status ") + Text(v) + L.T(", got ") + code;
                             break;
                         }
                     case "ok": r = code >= 200 && code < 300; lastAssertDetail = "status " + code; break;
@@ -314,7 +314,7 @@ namespace Dove
                     case "error": r = code >= 400; lastAssertDetail = "status " + code; break;
                     case "clientError": r = code >= 400 && code < 500; lastAssertDetail = "status " + code; break;
                     case "serverError": r = code >= 500; lastAssertDetail = "status " + code; break;
-                    case "json": r = RespJson() != Unknown; lastAssertDetail = "body is not JSON"; break;
+                    case "json": r = RespJson() != Unknown; lastAssertDetail = L.T("body is not JSON"); break;
                     case "header":
                         {
                             var ha = SplitTop(arg ?? "", ',');
@@ -323,7 +323,7 @@ namespace Dove
                             string hv = Response.Header(Text(hn));
                             if (ha.Count > 1) { object ev = Eval(ha[1]); if (ev == Unknown) return null; r = hv == Text(ev); }
                             else r = hv != null;
-                            lastAssertDetail = "header " + Text(hn) + " = " + (hv ?? "(missing)");
+                            lastAssertDetail = L.T("header ") + Text(hn) + " = " + (hv ?? "(missing)");
                             break;
                         }
                     default: return null;
@@ -361,7 +361,7 @@ namespace Dove
         {
             object expected = arg == null ? null : Eval(SplitTop(arg, ',').Count > 0 ? SplitTop(arg, ',')[0] : "");
             if (arg != null && expected == Unknown) return null;
-            lastAssertDetail = "value: " + Short(Text(actual)) + (arg != null ? ", expected: " + Short(Text(expected)) : "");
+            lastAssertDetail = L.T("value: ") + Short(Text(actual)) + (arg != null ? L.T(", expected: ") + Short(Text(expected)) : "");
             double a, b;
             switch (verb)
             {

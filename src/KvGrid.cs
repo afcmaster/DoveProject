@@ -27,14 +27,14 @@ namespace Dove
             EditMode = DataGridViewEditMode.EditOnEnter;
             if (flag != Flag.None)
                 Columns.Add(new DataGridViewCheckBoxColumn { Name = "on", HeaderText = "", Width = L.S(28), AutoSizeMode = DataGridViewAutoSizeColumnMode.None });
-            Columns.Add(new DataGridViewTextBoxColumn { Name = "key", HeaderText = "Key", FillWeight = 40 });
+            Columns.Add(new DataGridViewTextBoxColumn { Name = "key", HeaderText = L.T("Key"), FillWeight = 40 });
             if (typeCol)
             {
-                var c = new DataGridViewComboBoxColumn { Name = "type", HeaderText = "Type", Width = L.S(70), AutoSizeMode = DataGridViewAutoSizeColumnMode.None, FlatStyle = FlatStyle.Flat };
+                var c = new DataGridViewComboBoxColumn { Name = "type", HeaderText = L.T("Type"), Width = L.S(70), AutoSizeMode = DataGridViewAutoSizeColumnMode.None, FlatStyle = FlatStyle.Flat };
                 c.Items.AddRange("text", "file");
                 Columns.Add(c);
             }
-            Columns.Add(new DataGridViewTextBoxColumn { Name = "value", HeaderText = "Value", FillWeight = 60 });
+            Columns.Add(new DataGridViewTextBoxColumn { Name = "value", HeaderText = L.T("Value"), FillWeight = 60 });
 
             CurrentCellDirtyStateChanged += (s, e) =>
             {

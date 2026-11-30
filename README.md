@@ -73,6 +73,26 @@ Dove writes `dove.log` next to `Dove.exe` (or to `%LOCALAPPDATA%\AFCMasterDove` 
 
 Header values, tokens, query strings and bodies are never written to the log. **Help → Open log** opens it.
 
+### Languages
+
+The interface is in English by default. Other languages come as small plain-text language packs:
+
+- **Settings → Language** lists English and every pack Dove finds. The change applies the next time Dove starts.
+- Brazilian Portuguese (`pt-BR`) is built into the exe.
+- To add a language, drop a `.lang` file into a `languages` folder next to `Dove.exe`. **Settings → Language → Open languages folder** opens it. A file there also replaces a built-in pack with the same code.
+
+A pack is one `English text = translation` per line:
+
+```text
+@code = es
+@name = Español
+Send = Enviar
+Save all = Guardar todo
+```
+
+Anything a pack does not translate stays in English. The log (`dove.log`) always stays in English so it can be shared for support.
+See [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language) to contribute a translation.
+
 ### Shortcuts
 
 | Key | Action |

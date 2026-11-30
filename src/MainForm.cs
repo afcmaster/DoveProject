@@ -75,7 +75,7 @@ namespace Dove
             DragDrop += (s, e) => ImportFiles((string[])e.Data.GetData(DataFormats.FileDrop));
             Shown += (s, e) =>
             {
-                if (store.LoadErrors.Count > 0) MessageBox.Show(this, string.Join("\n", store.LoadErrors.ToArray()), "Files not loaded", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                if (store.LoadErrors.Count > 0) MessageBox.Show(this, string.Join("\n", store.LoadErrors.ToArray()), L.T("Files not loaded"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 var files = args.Where(File.Exists).ToArray();
                 if (files.Length > 0) ImportFiles(files);
             };
@@ -122,12 +122,12 @@ namespace Dove
 
             var search = new Card { Dock = DockStyle.Fill, Padding = new Padding(L.S(10), L.S(7), L.S(8), L.S(4)) };
             filterBox = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Theme.Card, Font = Theme.UiFont };
-            SetCue(filterBox, "🔍  " + "Search requests");
+            SetCue(filterBox, "🔍  " + L.T("Search requests"));
             filterBox.TextChanged += (s, e) => BuildTree(current);
             search.Controls.Add(filterBox);
             var importBtn = new PillButton { Text = "+", Dock = DockStyle.Right, Width = L.S(34), Font = new Font("Segoe UI", 12f, FontStyle.Bold) };
             importBtn.Click += (s, e) => ImportDialog();
-            new ToolTip().SetToolTip(importBtn, "Import collection or environment (Ctrl+O)");
+            new ToolTip().SetToolTip(importBtn, L.T("Import collection or environment (Ctrl+O)"));
             var leftTop = new Panel { Dock = DockStyle.Top, Height = L.S(50), Padding = new Padding(L.S(10), L.S(10), L.S(10), L.S(6)), BackColor = Theme.Side };
             leftTop.Controls.Add(search);
             leftTop.Controls.Add(new Panel { Dock = DockStyle.Right, Width = L.S(6), BackColor = Theme.Side });
@@ -158,7 +158,7 @@ namespace Dove
             bar.Controls.Add(urlHolder);
             bar.Controls.Add(sep);
             bar.Controls.Add(methodBox);
-            sendBtn = new PillButton { Dock = DockStyle.Right, Width = L.S(104), Text = "Send" };
+            sendBtn = new PillButton { Dock = DockStyle.Right, Width = L.S(104), Text = L.T("Send") };
             sendBtn.Click += (s, e) => SendOrCancel();
             urlPanel.Controls.Add(bar);
             urlPanel.Controls.Add(new Panel { Dock = DockStyle.Right, Width = L.S(8), BackColor = Theme.Card });
@@ -179,7 +179,7 @@ namespace Dove
             paramsSplit = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, BackColor = Theme.Card, SplitterWidth = L.S(6) };
             paramsSplit.Panel1.Controls.Add(paramsGrid);
             paramsSplit.Panel2.Controls.Add(pathGrid);
-            paramsSplit.Panel2.Controls.Add(Caption("PATH VARIABLES  (:name)"));
+            paramsSplit.Panel2.Controls.Add(Caption(L.T("PATH VARIABLES  (:name)")));
             tpParams.Controls.Add(paramsSplit);
             paramsSplit.Resize += (s, e) => FitPathGrid();
 
@@ -216,9 +216,9 @@ namespace Dove
             testScript.TextChanged += (s, e) => Edit(() => Pm.SetScript(current.Item, "test", testScript.Text));
             var scSplit = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal, BackColor = Theme.Card, SplitterWidth = L.S(6) };
             scSplit.Panel1.Controls.Add(preScript);
-            scSplit.Panel1.Controls.Add(Caption("PRE-REQUEST"));
+            scSplit.Panel1.Controls.Add(Caption(L.T("PRE-REQUEST")));
             scSplit.Panel2.Controls.Add(testScript);
-            scSplit.Panel2.Controls.Add(Caption("TESTS (POST-RESPONSE)"));
+            scSplit.Panel2.Controls.Add(Caption(L.T("TESTS (POST-RESPONSE)")));
             var scNote = new Label
             {
                 Dock = DockStyle.Bottom,
@@ -226,12 +226,12 @@ namespace Dove
                 ForeColor = Theme.Muted,
                 Font = Theme.Small,
                 Padding = new Padding(L.S(2), L.S(4), L.S(4), L.S(2)),
-                Text = "Dove runs the common pm.* subset: store response values in variables, pm.test with expect/status, if and console.log. Unrecognized lines are listed in Console."
+                Text = L.T("Dove runs the common pm.* subset: store response values in variables, pm.test with expect/status, if and console.log. Unrecognized lines are listed in Console.")
             };
             tpScripts.Controls.Add(scSplit);
             tpScripts.Controls.Add(scNote);
 
-            tpVars = new TabPage("Variables");
+            tpVars = new TabPage(L.T("Variables"));
             colVarsGrid = new KvGrid(KvGrid.Flag.Disabled, false);
             colVarsGrid.Changed += (s, e) => Edit(null);
             tpVars.Controls.Add(colVarsGrid);
@@ -251,9 +251,9 @@ namespace Dove
                 if (descBox.Text.Length == 0) holder.Remove("description"); else holder["description"] = descBox.Text.Replace("\r\n", "\n");
             });
             tpInfo.Controls.Add(descBox);
-            tpInfo.Controls.Add(Caption("DESCRIPTION"));
+            tpInfo.Controls.Add(Caption(L.T("DESCRIPTION")));
             tpInfo.Controls.Add(nameHolder);
-            tpInfo.Controls.Add(Caption("NAME"));
+            tpInfo.Controls.Add(Caption(L.T("NAME")));
 
             emptyView = BuildEmptyView();
             reqCard.Controls.Add(reqTabsHost);
@@ -265,19 +265,19 @@ namespace Dove
             // ---- response card
             var respCard = new Card { Dock = DockStyle.Fill, Padding = new Padding(L.S(8), L.S(6), L.S(8), L.S(8)) };
             respStatus = new Pills { Dock = DockStyle.Top, Height = L.S(40) };
-            respStatus.Set(Pills.P("Response", Color.Empty));
+            respStatus.Set(Pills.P(L.T("Response"), Color.Empty));
             respTabsHost = new WebTabs();
             respTabs = respTabsHost.Tabs;
             respBody = new RichTextBox { Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = Theme.Card, Font = Mono, WordWrap = false, DetectUrls = false, HideSelection = false, ForeColor = Theme.Text };
             respHeaders = CodeBox(true);
             consoleBox = CodeBox(true);
             testsList = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, BorderStyle = BorderStyle.None, HeaderStyle = ColumnHeaderStyle.Nonclickable, Font = Theme.UiFont };
-            testsList.Columns.Add("Result", L.S(110));
-            testsList.Columns.Add("Test", L.S(320));
-            testsList.Columns.Add("Detail", L.S(420));
-            var tpRb = new TabPage("Body"); tpRb.Controls.Add(respBody);
+            testsList.Columns.Add(L.T("Result"), L.S(110));
+            testsList.Columns.Add(L.T("Test"), L.S(320));
+            testsList.Columns.Add(L.T("Detail"), L.S(420));
+            var tpRb = new TabPage(L.T("Body")); tpRb.Controls.Add(respBody);
             var tpRh = new TabPage("Headers"); tpRh.Controls.Add(respHeaders);
-            tpTests = new TabPage("Tests"); tpTests.Controls.Add(testsList);
+            tpTests = new TabPage(L.T("Tests")); tpTests.Controls.Add(testsList);
             var tpCo = new TabPage("Console"); tpCo.Controls.Add(consoleBox);
             respTabs.TabPages.AddRange(new[] { tpRb, tpRh, tpTests, tpCo });
             respCard.Controls.Add(respTabsHost);
@@ -309,7 +309,7 @@ namespace Dove
         Panel BuildEmptyView()
         {
             var p = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Card };
-            var btn = new PillButton { Text = "Import a Postman collection", Size = new Size(L.S(260), L.S(40)) };
+            var btn = new PillButton { Text = L.T("Import a Postman collection"), Size = new Size(L.S(260), L.S(40)) };
             btn.Click += (s, e) => ImportDialog();
             p.Controls.Add(btn);
             p.Resize += (s, e) => { btn.Left = (p.Width - btn.Width) / 2; btn.Top = p.Height / 2 + L.S(70); p.Invalidate(); };
@@ -322,9 +322,9 @@ namespace Dove
                 using (var b = new SolidBrush(Theme.AccentSoft)) g.FillEllipse(b, rc.X - L.S(10), rc.Y - L.S(14), size + L.S(20), size + L.S(4));
                 Art.DrawDove(g, rc, Color.White, Theme.Mix(Theme.Accent, Color.White, 0.35f));
                 var t1 = new Rectangle(0, p.Height / 2 + L.S(8), p.Width, L.S(28));
-                TextRenderer.DrawText(g, "Welcome to Dove", new Font("Segoe UI Semibold", 14f), t1, Theme.Text, TextFormatFlags.HorizontalCenter);
+                TextRenderer.DrawText(g, L.T("Welcome to Dove"), new Font("Segoe UI Semibold", 14f), t1, Theme.Text, TextFormatFlags.HorizontalCenter);
                 var t2 = new Rectangle(L.S(20), t1.Bottom + L.S(4), p.Width - L.S(40), L.S(40));
-                TextRenderer.DrawText(g, "Import a Postman collection or environment (or drop the file on the window) and pick a request on the left.",
+                TextRenderer.DrawText(g, L.T("Import a Postman collection or environment (or drop the file on the window) and pick a request on the left."),
                     Theme.UiFont, t2, Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
             };
             return p;
@@ -386,7 +386,7 @@ namespace Dove
             bodyMode.Items.AddRange(Pm.BodyModes.Cast<object>().ToArray());
             rawLang = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Width = L.S(110), Location = new Point(L.S(142), L.S(8)), FlatStyle = FlatStyle.Flat, BackColor = Theme.Card };
             rawLang.Items.AddRange(Pm.RawLangs.Cast<object>().ToArray());
-            var beautify = new PillButton { Primary = false, Text = "Beautify", Location = new Point(L.S(262), L.S(6)), Size = new Size(L.S(96), L.S(30)), Font = Theme.UiFont };
+            var beautify = new PillButton { Primary = false, Text = L.T("Beautify"), Location = new Point(L.S(262), L.S(6)), Size = new Size(L.S(96), L.S(30)), Font = Theme.UiFont };
             beautify.Click += (s, e) =>
             {
                 object v;
@@ -395,7 +395,7 @@ namespace Dove
             top.Controls.AddRange(new Control[] { bodyMode, rawLang, beautify });
             bodyHost = new Panel { Dock = DockStyle.Fill };
             pNone = new Panel { Dock = DockStyle.Fill };
-            pNone.Controls.Add(new Label { Text = "This request has no body.", Location = new Point(L.S(4), L.S(10)), AutoSize = true, ForeColor = Theme.Muted });
+            pNone.Controls.Add(new Label { Text = L.T("This request has no body."), Location = new Point(L.S(4), L.S(10)), AutoSize = true, ForeColor = Theme.Muted });
             pRaw = new Panel { Dock = DockStyle.Fill };
             bodyText = CodeBox(false);
             pRaw.Controls.Add(bodyText);
@@ -405,12 +405,12 @@ namespace Dove
             pForm = new Panel { Dock = DockStyle.Fill };
             formGrid = new KvGrid(KvGrid.Flag.Disabled, true);
             pForm.Controls.Add(formGrid);
-            pForm.Controls.Add(new Label { Dock = DockStyle.Bottom, Height = L.S(24), Text = "File type: double-click the value to pick a file.", ForeColor = Theme.Muted, Font = Theme.Small, Padding = new Padding(L.S(2), L.S(4), 0, 0) });
+            pForm.Controls.Add(new Label { Dock = DockStyle.Bottom, Height = L.S(24), Text = L.T("File type: double-click the value to pick a file."), ForeColor = Theme.Muted, Font = Theme.Small, Padding = new Padding(L.S(2), L.S(4), 0, 0) });
             pFile = new Panel { Dock = DockStyle.Fill, Padding = new Padding(0, L.S(4), 0, 0) };
             var fileCard = new Card { Dock = DockStyle.Top, Height = L.S(34), Padding = new Padding(L.S(8), L.S(8), L.S(8), 0) };
             fileBox = new TextBox { Dock = DockStyle.Fill, BorderStyle = BorderStyle.None, BackColor = Theme.Card };
             fileCard.Controls.Add(fileBox);
-            var browse = new PillButton { Primary = false, Text = "Choose file...", Dock = DockStyle.Right, Width = L.S(140), Font = Theme.UiFont };
+            var browse = new PillButton { Primary = false, Text = L.T("Choose file..."), Dock = DockStyle.Right, Width = L.S(140), Font = Theme.UiFont };
             browse.Click += (s, e) =>
             {
                 using (var d = new OpenFileDialog()) if (d.ShowDialog(this) == DialogResult.OK) fileBox.Text = d.FileName;
@@ -427,7 +427,7 @@ namespace Dove
             gs.Panel1.Controls.Add(gqlQuery);
             gs.Panel1.Controls.Add(Caption("QUERY"));
             gs.Panel2.Controls.Add(gqlVars);
-            gs.Panel2.Controls.Add(Caption("VARIABLES (JSON)"));
+            gs.Panel2.Controls.Add(Caption(L.T("VARIABLES (JSON)")));
             pGql.Controls.Add(gs);
             foreach (var p in new[] { pNone, pRaw, pUrlenc, pForm, pFile, pGql }) { p.Visible = false; bodyHost.Controls.Add(p); }
             tpBody.Controls.Add(bodyHost);
@@ -489,45 +489,68 @@ namespace Dove
         {
             var ms = new MenuStrip { Dock = DockStyle.Top, Renderer = new FlatRenderer(), BackColor = Theme.Card, Padding = new Padding(L.S(8), L.S(6), L.S(8), L.S(6)), Font = Theme.UiFont };
             ms.Items.Add(new ToolStripLabel("Dove", Art.Logo(L.S(26))) { Font = new Font("Segoe UI Semibold", 11f), ForeColor = Theme.Text, ImageScaling = ToolStripItemImageScaling.None, Margin = new Padding(0, 0, L.S(14), 0) });
-            var file = new ToolStripMenuItem("&File");
-            ((ToolStripMenuItem)file.DropDownItems.Add("&Import (collection, environment)...", null, (s, e) => ImportDialog())).ShortcutKeys = Keys.Control | Keys.O;
-            file.DropDownItems.Add("&New collection", null, (s, e) => NewCollection());
-            ((ToolStripMenuItem)file.DropDownItems.Add("&Save all", null, (s, e) => SaveAll())).ShortcutKeys = Keys.Control | Keys.S;
+            var file = new ToolStripMenuItem(L.T("&File"));
+            ((ToolStripMenuItem)file.DropDownItems.Add(L.T("&Import (collection, environment)..."), null, (s, e) => ImportDialog())).ShortcutKeys = Keys.Control | Keys.O;
+            file.DropDownItems.Add(L.T("&New collection"), null, (s, e) => NewCollection());
+            ((ToolStripMenuItem)file.DropDownItems.Add(L.T("&Save all"), null, (s, e) => SaveAll())).ShortcutKeys = Keys.Control | Keys.S;
             file.DropDownItems.Add(new ToolStripSeparator());
-            file.DropDownItems.Add("Open data folder", null, (s, e) => Process.Start("explorer.exe", "\"" + store.Dir + "\""));
+            file.DropDownItems.Add(L.T("Open data folder"), null, (s, e) => Process.Start("explorer.exe", "\"" + store.Dir + "\""));
             file.DropDownItems.Add(new ToolStripSeparator());
-            file.DropDownItems.Add("E&xit", null, (s, e) => Close());
+            file.DropDownItems.Add(L.T("E&xit"), null, (s, e) => Close());
 
-            var req = new ToolStripMenuItem("&Request");
-            ((ToolStripMenuItem)req.DropDownItems.Add("&Send", null, (s, e) => SendOrCancel())).ShortcutKeys = Keys.Control | Keys.Enter;
-            req.DropDownItems.Add("Copy as &cURL", null, (s, e) => CopyCurl());
-            req.DropDownItems.Add("Save &response to file...", null, (s, e) => SaveResponse());
+            var req = new ToolStripMenuItem(L.T("&Request"));
+            ((ToolStripMenuItem)req.DropDownItems.Add(L.T("&Send"), null, (s, e) => SendOrCancel())).ShortcutKeys = Keys.Control | Keys.Enter;
+            req.DropDownItems.Add(L.T("Copy as &cURL"), null, (s, e) => CopyCurl());
+            req.DropDownItems.Add(L.T("Save &response to file..."), null, (s, e) => SaveResponse());
 
-            var envs = new ToolStripMenuItem("E&nvironments");
-            ((ToolStripMenuItem)envs.DropDownItems.Add("&Edit variables...", null, (s, e) => EditVars())).ShortcutKeys = Keys.Control | Keys.E;
-            envs.DropDownItems.Add("&New environment", null, (s, e) => NewEnv());
+            var envs = new ToolStripMenuItem(L.T("E&nvironments"));
+            ((ToolStripMenuItem)envs.DropDownItems.Add(L.T("&Edit variables..."), null, (s, e) => EditVars())).ShortcutKeys = Keys.Control | Keys.E;
+            envs.DropDownItems.Add(L.T("&New environment"), null, (s, e) => NewEnv());
 
-            var cfg = new ToolStripMenuItem("&Settings");
-            miVerifySsl = new ToolStripMenuItem("Verify SSL certificate") { CheckOnClick = true, Checked = options.VerifySsl };
+            var cfg = new ToolStripMenuItem(L.T("&Settings"));
+            miVerifySsl = new ToolStripMenuItem(L.T("Verify SSL certificate")) { CheckOnClick = true, Checked = options.VerifySsl };
             miVerifySsl.CheckedChanged += (s, e) => { options.VerifySsl = miVerifySsl.Checked; store.Config["verifySsl"] = options.VerifySsl; store.SaveConfig(); };
-            miFollow = new ToolStripMenuItem("Follow redirects") { CheckOnClick = true, Checked = options.FollowRedirects };
+            miFollow = new ToolStripMenuItem(L.T("Follow redirects")) { CheckOnClick = true, Checked = options.FollowRedirects };
             miFollow.CheckedChanged += (s, e) => { options.FollowRedirects = miFollow.Checked; store.Config["followRedirects"] = options.FollowRedirects; store.SaveConfig(); };
             cfg.DropDownItems.Add(miVerifySsl);
             cfg.DropDownItems.Add(miFollow);
-            cfg.DropDownItems.Add("Timeout...", null, (s, e) =>
+            cfg.DropDownItems.Add(L.T("Timeout..."), null, (s, e) =>
             {
-                string v = Prompt("Timeout in seconds", (options.TimeoutMs / 1000).ToString());
+                string v = Prompt(L.T("Timeout in seconds"), (options.TimeoutMs / 1000).ToString());
                 int sec;
                 if (v != null && int.TryParse(v, out sec) && sec > 0) { options.TimeoutMs = sec * 1000; store.Config["timeoutMs"] = new JNum(options.TimeoutMs.ToString()); store.SaveConfig(); }
             });
-            cfg.DropDownItems.Add("Clear session cookies", null, (s, e) => { options.Cookies = new CookieContainer(); session.Clear(); });
+            var lang = new ToolStripMenuItem(L.T("Language"));
+            var packs = new List<KeyValuePair<string, string>> { new KeyValuePair<string, string>("en", "English") };
+            foreach (var p in L.Available()) if (!p.Code.Equals("en", StringComparison.OrdinalIgnoreCase)) packs.Add(new KeyValuePair<string, string>(p.Code, p.Name));
+            foreach (var pk in packs)
+            {
+                string code = pk.Key;
+                var it = new ToolStripMenuItem(pk.Value) { Checked = code.Equals(L.Code, StringComparison.OrdinalIgnoreCase) };
+                it.Click += (s, e) =>
+                {
+                    if (code == "en") store.Config.Remove("lang"); else store.Config["lang"] = code;
+                    store.SaveConfig();
+                    foreach (ToolStripItem x in lang.DropDownItems) { var mi = x as ToolStripMenuItem; if (mi != null) mi.Checked = mi == it; }
+                    MessageBox.Show(this, L.T("The language changes the next time Dove starts."), "AFCMaster Dove");
+                };
+                lang.DropDownItems.Add(it);
+            }
+            lang.DropDownItems.Add(new ToolStripSeparator());
+            lang.DropDownItems.Add(L.T("Open languages folder"), null, (s, e) =>
+            {
+                try { Directory.CreateDirectory(L.LanguagesDir); Process.Start("explorer.exe", "\"" + L.LanguagesDir + "\""); }
+                catch (Exception ex) { MessageBox.Show(this, ex.Message, "AFCMaster Dove"); }
+            });
+            cfg.DropDownItems.Add(lang);
+            cfg.DropDownItems.Add(L.T("Clear session cookies"), null, (s, e) => { options.Cookies = new CookieContainer(); session.Clear(); });
 
-            var help = new ToolStripMenuItem("&Help");
-            help.DropDownItems.Add("Open log (dove.log)", null, (s, e) => { if (Log.FilePath != null && File.Exists(Log.FilePath)) Process.Start("notepad.exe", "\"" + Log.FilePath + "\""); });
-            help.DropDownItems.Add("Project page", null, (s, e) => Process.Start("https://github.com/afcmaster/DoveProject"));
-            help.DropDownItems.Add("About", null, (s, e) => MessageBox.Show(this,
-                "AFCMaster Dove " + L.Version + "\r\n" + "Lightweight portable API client, compatible with Postman collections." +
-                "\r\n\r\n" + "Data: " + store.Dir + "\r\nMIT License", "AFCMasterDove"));
+            var help = new ToolStripMenuItem(L.T("&Help"));
+            help.DropDownItems.Add(L.T("Open log (dove.log)"), null, (s, e) => { if (Log.FilePath != null && File.Exists(Log.FilePath)) Process.Start("notepad.exe", "\"" + Log.FilePath + "\""); });
+            help.DropDownItems.Add(L.T("Project page"), null, (s, e) => Process.Start("https://github.com/afcmaster/DoveProject"));
+            help.DropDownItems.Add(L.T("About"), null, (s, e) => MessageBox.Show(this,
+                "AFCMaster Dove " + L.Version + "\r\n" + L.T("Lightweight portable API client, compatible with Postman collections.") +
+                "\r\n\r\n" + L.T("Data: ") + store.Dir + "\r\nMIT License", "AFCMasterDove"));
 
             ms.Items.AddRange(new ToolStripItem[] { file, req, envs, cfg, help });
             foreach (ToolStripItem it in new ToolStripItem[] { file, req, envs, cfg, help }) it.ForeColor = Theme.Muted;
@@ -541,24 +564,24 @@ namespace Dove
                 store.SaveConfig();
             };
             ms.Items.Add(envCombo);
-            ms.Items.Add(new ToolStripLabel("Environment") { Alignment = ToolStripItemAlignment.Right, ForeColor = Theme.Muted });
+            ms.Items.Add(new ToolStripLabel(L.T("Environment")) { Alignment = ToolStripItemAlignment.Right, ForeColor = Theme.Muted });
             return ms;
         }
 
         ContextMenuStrip BuildTreeMenu()
         {
             var m = new ContextMenuStrip();
-            var miNewReq = m.Items.Add("New request", null, (s, e) => AddItem(false));
-            var miNewFolder = m.Items.Add("New folder", null, (s, e) => AddItem(true));
+            var miNewReq = m.Items.Add(L.T("New request"), null, (s, e) => AddItem(false));
+            var miNewFolder = m.Items.Add(L.T("New folder"), null, (s, e) => AddItem(true));
             m.Items.Add(new ToolStripSeparator());
-            var miRename = m.Items.Add("Rename" + "\tF2", null, (s, e) => { if (tree.SelectedNode != null) tree.SelectedNode.BeginEdit(); });
-            var miDup = m.Items.Add("Duplicate", null, (s, e) => Duplicate());
-            var miUp = m.Items.Add("Move up", null, (s, e) => MoveItem(-1));
-            var miDown = m.Items.Add("Move down", null, (s, e) => MoveItem(1));
-            var miCurl = m.Items.Add("Copy as cURL", null, (s, e) => CopyCurl());
+            var miRename = m.Items.Add(L.T("Rename") + "\tF2", null, (s, e) => { if (tree.SelectedNode != null) tree.SelectedNode.BeginEdit(); });
+            var miDup = m.Items.Add(L.T("Duplicate"), null, (s, e) => Duplicate());
+            var miUp = m.Items.Add(L.T("Move up"), null, (s, e) => MoveItem(-1));
+            var miDown = m.Items.Add(L.T("Move down"), null, (s, e) => MoveItem(1));
+            var miCurl = m.Items.Add(L.T("Copy as cURL"), null, (s, e) => CopyCurl());
             m.Items.Add(new ToolStripSeparator());
-            var miExport = m.Items.Add("Export collection...", null, (s, e) => ExportCollection());
-            var miDel = m.Items.Add("Delete", null, (s, e) => DeleteSelected());
+            var miExport = m.Items.Add(L.T("Export collection..."), null, (s, e) => ExportCollection());
+            var miDel = m.Items.Add(L.T("Delete"), null, (s, e) => DeleteSelected());
             m.Opening += (s, e) =>
             {
                 var r = tree.SelectedNode == null ? null : tree.SelectedNode.Tag as ItemRef;
@@ -687,7 +710,7 @@ namespace Dove
             var r = Selected;
             if (r == null) return;
             var parent = r.IsFolder ? r : r.Parent;
-            var item = folder ? Pm.NewFolderItem("New folder") : Pm.NewRequestItem("New request");
+            var item = folder ? Pm.NewFolderItem(L.T("New folder")) : Pm.NewRequestItem(L.T("New request"));
             Pm.EnsureArr(parent.Item, "item").Add(item);
             MarkDirty(parent.Doc);
             BuildTree(new ItemRef(parent.Doc, item, parent));
@@ -699,7 +722,7 @@ namespace Dove
             var r = Selected;
             if (r == null || r.IsRoot) return;
             var copy = (JObj)Json.Clone(r.Item);
-            copy["name"] = r.Name + " (copy)";
+            copy["name"] = r.Name + L.T(" (copy)");
             copy.Remove("id");
             var list = r.Parent.Item.Arr("item");
             list.Insert(list.IndexOf(r.Item) + 1, copy);
@@ -724,8 +747,8 @@ namespace Dove
         {
             var r = Selected;
             if (r == null) return;
-            string what = r.IsRoot ? "the collection " : (r.IsFolder ? "the folder " : "the request ");
-            if (MessageBox.Show(this, "Delete " + what + "\"" + r.Name + "\"?", "AFCMaster Dove", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            string what = r.IsRoot ? L.T("the collection ") : (r.IsFolder ? L.T("the folder ") : L.T("the request "));
+            if (MessageBox.Show(this, L.T("Delete ") + what + "\"" + r.Name + "\"?", "AFCMaster Dove", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
             if (r.IsRoot) store.Delete(r.Doc);
             else { r.Parent.Item.Arr("item").Remove(r.Item); MarkDirty(r.Doc); }
             if (current != null && (current.Doc == r.Doc && (r.IsRoot || current.Item == r.Item))) ShowEmpty();
@@ -763,7 +786,7 @@ namespace Dove
         {
             current = null;
             loading = true;
-            crumb.Text = "Import a Postman collection (Ctrl+O or drop the file on the window) and pick a request on the left.";
+            crumb.Text = L.T("Import a Postman collection (Ctrl+O or drop the file on the window) and pick a request on the left.");
             urlPanel.Visible = false;
             reqTabsHost.Visible = false;
             crumb.Visible = false;
@@ -871,10 +894,10 @@ namespace Dove
             {
                 ItemRef from;
                 var eff = Pm.EffectiveAuth(current.Parent, out from);
-                authInfo.Text = eff == null ? "inheriting: no auth" : "inheriting from " + "\"" + from.Name + "\" (" + eff.Str("type") + ")";
+                authInfo.Text = eff == null ? L.T("inheriting: no auth") : L.T("inheriting from ") + "\"" + from.Name + "\" (" + eff.Str("type") + ")";
             }
-            else if (type == "digest" || type == "ntlm") authInfo.Text = "credentials handled by Windows";
-            else if (type == "oauth2") authInfo.Text = "use an already obtained accessToken (login flow not included)";
+            else if (type == "digest" || type == "ntlm") authInfo.Text = L.T("credentials handled by Windows");
+            else if (type == "oauth2") authInfo.Text = L.T("use an already obtained accessToken (login flow not included)");
             else authInfo.Text = "";
             loading = was;
         }
@@ -934,9 +957,9 @@ namespace Dove
             Validate();
             var item = current;
             var env = SelectedEnv();
-            sendBtn.Text = "Cancel";
+            sendBtn.Text = L.T("Cancel");
             sendBtn.BackColor = Color.FromArgb(150, 40, 40);
-            respStatus.Set(Pills.P("Sending...", Color.Empty));
+            respStatus.Set(Pills.P(L.T("Sending..."), Color.Empty));
             var t = new Thread(() =>
             {
                 RunOutcome o;
@@ -951,7 +974,7 @@ namespace Dove
 
         void ShowOutcome(ItemRef item, RunOutcome o)
         {
-            sendBtn.Text = "Send";
+            sendBtn.Text = L.T("Send");
             sendBtn.BackColor = Color.FromArgb(0, 102, 204);
             var r = o.Result;
             lastResult = r;
@@ -977,18 +1000,18 @@ namespace Dove
             int ok = 0, fail = 0;
             foreach (var t in o.Tests)
             {
-                string label = t.State == "ok" ? "✔ passed" : t.State == "fail" ? "✘ failed" : "– skipped";
+                string label = t.State == "ok" ? L.T("✔ passed") : t.State == "fail" ? L.T("✘ failed") : L.T("– skipped");
                 var li = new ListViewItem(new[] { label, t.Name, t.Detail ?? "" });
                 li.ForeColor = t.State == "ok" ? Theme.Ok : t.State == "fail" ? Theme.Bad : Theme.Muted;
                 testsList.Items.Add(li);
                 if (t.State == "ok") ok++; else if (t.State == "fail") fail++;
             }
             testsList.EndUpdate();
-            tpTests.Text = "Tests" + (o.Tests.Count > 0 ? " (" + ok + "/" + o.Tests.Count + ")" : "");
+            tpTests.Text = L.T("Tests") + (o.Tests.Count > 0 ? " (" + ok + "/" + o.Tests.Count + ")" : "");
 
             if (r.Error != null)
             {
-                respStatus.Set(Pills.P("Error", Theme.Bad), Pills.P(r.Ms > 0 ? r.Ms + " ms" : "", Color.Empty));
+                respStatus.Set(Pills.P(L.T("Error"), Theme.Bad), Pills.P(r.Ms > 0 ? r.Ms + " ms" : "", Color.Empty));
                 respBody.Clear();
                 respBody.Text = r.Error;
                 respHeaders.Text = "";
@@ -997,7 +1020,7 @@ namespace Dove
             }
             Color sc = r.Status < 300 ? Theme.Ok : r.Status < 400 ? Theme.Warn : Theme.Bad;
             var pills = new List<KeyValuePair<string, Color>> { Pills.P(r.Status + " " + r.StatusText, sc), Pills.P(r.Ms + " ms", Theme.Accent), Pills.P(FormatSize(r.Body.Length), Theme.Muted) };
-            if (o.Tests.Count > 0) pills.Add(Pills.P(fail > 0 ? fail + " test(s) failed" : ok + " tests passed", fail > 0 ? Theme.Bad : Theme.Ok));
+            if (o.Tests.Count > 0) pills.Add(Pills.P(fail > 0 ? fail + L.T(" test(s) failed") : ok + L.T(" tests passed"), fail > 0 ? Theme.Bad : Theme.Ok));
             respStatus.Set(pills.ToArray());
             respHeaders.Text = string.Join("\r\n", r.Headers.Select(h => h.Key + ": " + h.Value).ToArray());
             ShowBody(Pretty(r));
@@ -1027,7 +1050,7 @@ namespace Dove
         static string Pretty(HttpResult r)
         {
             if (r.Body.Length == 0) return "";
-            if (r.LooksBinary) return "(binary content, " + FormatSize(r.Body.Length) + " — use Request → Save response)";
+            if (r.LooksBinary) return L.T("(binary content, ") + FormatSize(r.Body.Length) + L.T(" — use Request → Save response)");
             string text = r.Text;
             const int max = 4 * 1024 * 1024;
             string ct = (r.ContentType ?? "").ToLowerInvariant();
@@ -1078,7 +1101,7 @@ namespace Dove
             if (p.Body != null && p.Body.Length > 0) sb.Append(" \\\n  --data-raw '").Append(Encoding.UTF8.GetString(p.Body).Replace("'", "'\\''")).Append('\'');
             if (!options.VerifySsl) sb.Append(" -k");
             Clipboard.SetText(sb.ToString().Replace("\n", "\r\n"));
-            respStatus.Set(Pills.P("cURL copied", Theme.Accent));
+            respStatus.Set(Pills.P(L.T("cURL copied"), Theme.Accent));
         }
 
         // ================= environments =================
@@ -1094,7 +1117,7 @@ namespace Dove
             loading = true;
             string want = store.Config.Str("env");
             envCombo.Items.Clear();
-            envCombo.Items.Add("(no environment)");
+            envCombo.Items.Add(L.T("(no environment)"));
             int sel = 0;
             for (int i = 0; i < store.Envs.Count; i++)
             {
@@ -1119,7 +1142,7 @@ namespace Dove
 
         void NewEnv()
         {
-            string name = Prompt("Environment name", "New environment");
+            string name = Prompt(L.T("Environment name"), L.T("New environment"));
             if (string.IsNullOrEmpty(name)) return;
             var e = store.NewEnv(name);
             store.Config["env"] = e.Name;
@@ -1131,7 +1154,7 @@ namespace Dove
 
         void ImportDialog()
         {
-            using (var d = new OpenFileDialog { Multiselect = true, Filter = "Postman files (*.json)|*.json|All files (*.*)|*.*" })
+            using (var d = new OpenFileDialog { Multiselect = true, Filter = L.T("Postman files (*.json)|*.json|All files (*.*)|*.*") })
                 if (d.ShowDialog(this) == DialogResult.OK) ImportFiles(d.FileNames);
         }
 
@@ -1156,14 +1179,14 @@ namespace Dove
                                 if (v != null && v.Str("key") != null) VarList.Set(store.Globals.Values, v.Str("key"), v.Str("value") ?? "");
                             }
                             store.Save(store.Globals);
-                            report.Add("Globals: " + root.Arr("values").Count + " variables");
+                            report.Add(L.T("Globals: ") + root.Arr("values").Count + L.T(" variables"));
                             break;
                         case Store.Kind.Dump:
                             foreach (object o in root.Arr("collections") ?? new List<object>()) { var c = o as JObj; if (c != null && Store.Detect(c) == Store.Kind.Collection) last = ImportCollection(c, report); }
                             foreach (object o in root.Arr("environments") ?? new List<object>()) { var e = o as JObj; if (e != null) ImportEnv(e, report); }
                             break;
                         default:
-                            report.Add(Path.GetFileName(f) + ": not a Postman collection or environment");
+                            report.Add(Path.GetFileName(f) + L.T(": not a Postman collection or environment"));
                             break;
                     }
                 }
@@ -1172,18 +1195,18 @@ namespace Dove
             RefreshEnvCombo();
             BuildTree(last);
             if (last != null && tree.SelectedNode != null) tree.SelectedNode.Expand();
-            if (report.Count > 0) MessageBox.Show(this, string.Join("\r\n", report.ToArray()), "Import", MessageBoxButtons.OK, MessageBoxIcon.Information);
+            if (report.Count > 0) MessageBox.Show(this, string.Join("\r\n", report.ToArray()), L.T("Import"), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         ItemRef ImportCollection(JObj root, List<string> report)
         {
             var info = root.Obj("info");
             string schema = info == null ? "" : (info.Str("schema") ?? "");
-            if (schema.Contains("v1.")) { report.Add("v1 format not supported: export as v2.1 from Postman."); return null; }
+            if (schema.Contains("v1.")) { report.Add(L.T("v1 format not supported: export as v2.1 from Postman.")); return null; }
             var tmp = new CollectionDoc { Root = root };
             var existing = store.Collections.FirstOrDefault(c => c.Name == tmp.Name);
             CollectionDoc doc;
-            if (existing != null && MessageBox.Show(this, "Collection \"" + tmp.Name + "\" already exists. Replace it?", "AFCMaster Dove", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
+            if (existing != null && MessageBox.Show(this, L.T("A collection named \"") + tmp.Name + L.T("\" already exists. Replace it?"), "AFCMaster Dove", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
             {
                 store.Replace(existing, root);
                 doc = existing;
@@ -1195,7 +1218,7 @@ namespace Dove
                 store.Collections.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
             }
             var rr = new ItemRef(doc, doc.Root, null);
-            report.Add("Collection \"" + doc.Name + "\": " + rr.AllRequests().Count() + " requests");
+            report.Add(L.T("Collection \"") + doc.Name + "\": " + rr.AllRequests().Count() + L.T(" requests"));
             return rr;
         }
 
@@ -1210,7 +1233,7 @@ namespace Dove
             }
             else store.AddEnv(root);
             if (store.Config.Str("env") == null) store.Config["env"] = tmp.Name;
-            report.Add("Environment \"" + tmp.Name + "\": " + tmp.Values.Count + " variables");
+            report.Add(L.T("Environment \"") + tmp.Name + "\": " + tmp.Values.Count + L.T(" variables"));
         }
 
         void ExportCollection()
@@ -1223,7 +1246,7 @@ namespace Dove
 
         void NewCollection()
         {
-            string name = Prompt("Collection name", "New collection");
+            string name = Prompt(L.T("Collection name"), L.T("New collection"));
             if (string.IsNullOrEmpty(name)) return;
             var d = store.NewCollection(name);
             store.Collections.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));
@@ -1243,7 +1266,7 @@ namespace Dove
             Validate();
             if (store.AnyDirty())
             {
-                var r = MessageBox.Show(this, "Save changes before exiting?", "AFCMaster Dove", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                var r = MessageBox.Show(this, L.T("Save changes before exiting?"), "AFCMaster Dove", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
                 if (r == DialogResult.Cancel) { e.Cancel = true; return; }
                 if (r == DialogResult.Yes) store.SaveAll();
             }
@@ -1294,7 +1317,7 @@ namespace Dove
             {
                 var t = new TextBox { Text = value, Location = new Point(L.S(12), L.S(12)), Width = L.S(336) };
                 var ok = new Button { Text = "OK", DialogResult = DialogResult.OK, Location = new Point(L.S(192), L.S(46)), Width = L.S(75) };
-                var cancel = new Button { Text = "Cancel", DialogResult = DialogResult.Cancel, Location = new Point(L.S(273), L.S(46)), Width = L.S(75) };
+                var cancel = new Button { Text = L.T("Cancel"), DialogResult = DialogResult.Cancel, Location = new Point(L.S(273), L.S(46)), Width = L.S(75) };
                 f.Controls.AddRange(new Control[] { t, ok, cancel });
                 f.AcceptButton = ok;
                 f.CancelButton = cancel;

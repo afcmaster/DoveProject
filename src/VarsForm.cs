@@ -23,7 +23,7 @@ namespace Dove
             this.store = store;
             this.col = col;
             this.session = session;
-            Text = "Variables";
+            Text = L.T("Variables");
             Font = Theme.UiFont;
             BackColor = Theme.Card;
             StartPosition = FormStartPosition.CenterParent;
@@ -33,16 +33,16 @@ namespace Dove
 
             var top = new Panel { Dock = DockStyle.Top, Height = L.S(40), Padding = new Padding(L.S(8)) };
             scope = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Dock = DockStyle.Fill, FlatStyle = FlatStyle.Flat };
-            var newBtn = new PillButton { Text = "New environment", Dock = DockStyle.Right, Width = L.S(120) };
-            rename = new PillButton { Primary = false, Font = Theme.UiFont, Text = "Rename", Dock = DockStyle.Right, Width = L.S(90) };
-            delete = new PillButton { Primary = false, Font = Theme.UiFont, Text = "Delete", Dock = DockStyle.Right, Width = L.S(80) };
+            var newBtn = new PillButton { Text = L.T("New environment"), Dock = DockStyle.Right, Width = L.S(120) };
+            rename = new PillButton { Primary = false, Font = Theme.UiFont, Text = L.T("Rename"), Dock = DockStyle.Right, Width = L.S(90) };
+            delete = new PillButton { Primary = false, Font = Theme.UiFont, Text = L.T("Delete"), Dock = DockStyle.Right, Width = L.S(80) };
             top.Controls.Add(scope);
             top.Controls.Add(rename);
             top.Controls.Add(delete);
             top.Controls.Add(newBtn);
             grid = new KvGrid(KvGrid.Flag.Enabled, false);
             grid.Changed += OnChanged;
-            var note = new Label { Dock = DockStyle.Bottom, Height = L.S(34), ForeColor = Theme.Muted, Padding = new Padding(L.S(8), L.S(4), L.S(8), L.S(4)), Text = "Lookup order: session › environment › collection › globals. Changes stay pending until File → Save all (Ctrl+S)." };
+            var note = new Label { Dock = DockStyle.Bottom, Height = L.S(34), ForeColor = Theme.Muted, Padding = new Padding(L.S(8), L.S(4), L.S(8), L.S(4)), Text = L.T("Lookup order: session › environment › collection › globals. Changes stay pending until File → Save all (Ctrl+S).") };
             Controls.Add(grid);
             Controls.Add(top);
             Controls.Add(note);
@@ -51,7 +51,7 @@ namespace Dove
             scope.SelectedIndexChanged += (s, e) => Bind();
             newBtn.Click += (s, e) =>
             {
-                string n = MainForm.Prompt("Environment name", "New environment");
+                string n = MainForm.Prompt(L.T("Environment name"), L.T("New environment"));
                 if (string.IsNullOrEmpty(n)) return;
                 Fill(store.NewEnv(n));
             };
@@ -59,7 +59,7 @@ namespace Dove
             {
                 var d = Current as EnvDoc;
                 if (d == null || d == store.Globals) return;
-                string n = MainForm.Prompt("New name", d.Name);
+                string n = MainForm.Prompt(L.T("New name"), d.Name);
                 if (string.IsNullOrEmpty(n)) return;
                 d.Root["name"] = n;
                 d.Dirty = true;
@@ -70,7 +70,7 @@ namespace Dove
             {
                 var d = Current as EnvDoc;
                 if (d == null || d == store.Globals) return;
-                if (MessageBox.Show(this, "Delete environment \"" + d.Name + "\"?", "AFCMaster Dove", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+                if (MessageBox.Show(this, L.T("Delete environment \"") + d.Name + "\"?", "AFCMaster Dove", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
                 store.Delete(d);
                 Fill(null);
             };
@@ -87,17 +87,17 @@ namespace Dove
             {
                 if (e == select) sel = scopes.Count;
                 scopes.Add(e);
-                scope.Items.Add("Environment: " + e.Name);
+                scope.Items.Add(L.T("Environment: ") + e.Name);
             }
             scopes.Add(store.Globals);
-            scope.Items.Add("Globals");
+            scope.Items.Add(L.T("Globals"));
             if (col != null)
             {
                 scopes.Add(col);
                 scope.Items.Add("Collection: " + col.Name);
             }
             scopes.Add("session");
-            scope.Items.Add("Session (pm.variables, until exit)");
+            scope.Items.Add(L.T("Session (pm.variables, until exit)"));
             scope.SelectedIndex = sel;
             Bind();
         }

@@ -32,7 +32,7 @@ namespace Dove
             var chain = item.Chain();
 
             var pre = new ScriptEngine { Vars = vars, Store = store, Env = env, Collection = item.Doc };
-            foreach (var x in chain) pre.Run(Pm.Script(x.Item, "prerequest"), "pre-request of " + x.Name);
+            foreach (var x in chain) pre.Run(Pm.Script(x.Item, "prerequest"), L.T("pre-request of ") + x.Name);
             o.Log.AddRange(pre.Log);
             o.Tests.AddRange(pre.Tests);
 
@@ -47,7 +47,7 @@ namespace Dove
             if (o.Result.Error != null) return o;
 
             var post = new ScriptEngine { Vars = vars, Store = store, Env = env, Collection = item.Doc, Response = o.Result };
-            foreach (var x in chain) post.Run(Pm.Script(x.Item, "test"), "tests of " + x.Name);
+            foreach (var x in chain) post.Run(Pm.Script(x.Item, "test"), L.T("tests of ") + x.Name);
             o.Log.AddRange(post.Log);
             o.Tests.AddRange(post.Tests);
             return o;

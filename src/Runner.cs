@@ -152,7 +152,7 @@ namespace Dove
             }
             if (url.Length > 0 && !SchemeRx.IsMatch(url)) url = "http://" + url;
             p.Url = url;
-            foreach (string u in Resolver.Unresolved(url)) log.Add("⚠ undefined variable: " + "{{" + u + "}}");
+            foreach (string u in Resolver.Unresolved(url)) log.Add(L.T("⚠ undefined variable: ") + "{{" + u + "}}");
 
             // headers
             foreach (object o in Pm.Headers(req))
@@ -196,7 +196,7 @@ namespace Dove
                 case "oauth2":
                     {
                         string token = P("accessToken");
-                        if (token.Length == 0) { log.Add("⚠ OAuth 2.0 without accessToken: get a token and paste it in Auth."); break; }
+                        if (token.Length == 0) { log.Add(L.T("⚠ OAuth 2.0 without accessToken: get a token and paste it in Auth.")); break; }
                         if (P("addTokenTo") == "queryParams") p.Url = AddQuery(p.Url, "access_token", token);
                         else if (!p.HasHeader("Authorization"))
                         {
@@ -217,7 +217,7 @@ namespace Dove
                     catch (Exception ex) { log.Add("⚠ " + type + ": " + ex.Message); }
                     break;
                 default:
-                    log.Add("⚠ unsupported auth type: " + type);
+                    log.Add(L.T("⚠ unsupported auth type: ") + type);
                     break;
             }
         }
@@ -285,7 +285,7 @@ namespace Dove
                                 string src = FirstSrc(j["src"]);
                                 if (string.IsNullOrEmpty(src) || !File.Exists(src))
                                 {
-                                    log.Add("⚠ file not found for field " + k + ": " + src);
+                                    log.Add(L.T("⚠ file not found for field ") + k + ": " + src);
                                     Write(ms, utf8, "Content-Disposition: form-data; name=\"" + k + "\"; filename=\"\"\r\nContent-Type: application/octet-stream\r\n\r\n\r\n");
                                     continue;
                                 }
@@ -313,7 +313,7 @@ namespace Dove
                     {
                         var f = body.Obj("file");
                         string src = f == null ? null : FirstSrc(f["src"]);
-                        if (string.IsNullOrEmpty(src) || !File.Exists(src)) { log.Add("⚠ body file not found: " + src); break; }
+                        if (string.IsNullOrEmpty(src) || !File.Exists(src)) { log.Add(L.T("⚠ body file not found: ") + src); break; }
                         p.Body = File.ReadAllBytes(src);
                         if (!p.HasHeader("Content-Type")) p.Headers.Add(new KeyValuePair<string, string>("Content-Type", "application/octet-stream"));
                         break;
@@ -326,7 +326,7 @@ namespace Dove
                         string vars = v.Resolve(g.Str("variables") ?? "").Trim();
                         object parsed;
                         if (vars.Length > 0 && Json.TryParse(vars, out parsed)) o["variables"] = parsed;
-                        else if (vars.Length > 0) log.Add("⚠ GraphQL variables are not valid JSON");
+                        else if (vars.Length > 0) log.Add(L.T("⚠ GraphQL variables are not valid JSON"));
                         p.Body = utf8.GetBytes(Json.Write(o, null));
                         if (!p.HasHeader("Content-Type")) p.Headers.Add(new KeyValuePair<string, string>("Content-Type", "application/json"));
                         break;
@@ -359,7 +359,7 @@ namespace Dove
             }
             catch (Exception ex)
             {
-                r.Error = "Invalid URL: " + p.Url + " (" + ex.Message + ")";
+                r.Error = L.T("Invalid URL: ") + p.Url + " (" + ex.Message + ")";
                 Log.Warn("invalid url: " + Log.SafeUrl(p.Url) + " (" + ex.Message + ")");
                 return r;
             }
@@ -385,7 +385,7 @@ namespace Dove
             foreach (var h in p.Headers)
             {
                 try { SetHeader(req, h.Key, h.Value, log); }
-                catch (Exception ex) { log.Add("⚠ header skipped " + h.Key + ": " + ex.Message); }
+                catch (Exception ex) { log.Add(L.T("⚠ header skipped ") + h.Key + ": " + ex.Message); }
             }
 
             try
@@ -394,7 +394,7 @@ namespace Dove
                 bool noBody = p.Method == "GET" || p.Method == "HEAD";
                 if (p.Body != null && p.Body.Length > 0)
                 {
-                    if (noBody) log.Add("⚠ body skipped: .NET does not send a body with " + p.Method);
+                    if (noBody) log.Add(L.T("⚠ body skipped: .NET does not send a body with ") + p.Method);
                     else
                     {
                         req.ContentLength = p.Body.Length;
@@ -462,13 +462,13 @@ namespace Dove
             switch (ex.Status)
             {
                 case WebExceptionStatus.TrustFailure:
-                    return msg + "\r\n" + "Untrusted certificate. For test environments, turn off Settings → Verify SSL certificate.";
+                    return msg + "\r\n" + L.T("Untrusted certificate. For test environments, turn off Settings → Verify SSL certificate.");
                 case WebExceptionStatus.NameResolutionFailure:
-                    return msg + "\r\n" + "Could not resolve the host name (DNS).";
+                    return msg + "\r\n" + L.T("Could not resolve the host name (DNS).");
                 case WebExceptionStatus.Timeout:
-                    return "Timed out. " + msg;
+                    return L.T("Timed out. ") + msg;
                 case WebExceptionStatus.RequestCanceled:
-                    return "Request cancelled.";
+                    return L.T("Request cancelled.");
                 default:
                     return msg;
             }
@@ -507,7 +507,7 @@ namespace Dove
                 case "range":
                     {
                         var m = Regex.Match(v, @"^\s*bytes\s*=\s*(\d+)\s*-\s*(\d*)\s*$");
-                        if (!m.Success) { log.Add("⚠ unsupported Range: " + v); break; }
+                        if (!m.Success) { log.Add(L.T("⚠ unsupported Range: ") + v); break; }
                         if (m.Groups[2].Value.Length > 0) req.AddRange(long.Parse(m.Groups[1].Value), long.Parse(m.Groups[2].Value));
                         else req.AddRange(long.Parse(m.Groups[1].Value));
                         break;

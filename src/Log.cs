@@ -100,7 +100,7 @@ namespace Dove
             Info("data folder: " + dataDir);
             Info("os: " + Environment.OSVersion.VersionString + (Environment.Is64BitOperatingSystem ? " 64-bit" : " 32-bit") + ", process " + (Environment.Is64BitProcess ? "64-bit" : "32-bit") + ", " + ProductName());
             Info(".NET CLR " + Environment.Version + ", framework release " + FrameworkRelease());
-            Info("culture: " + System.Globalization.CultureInfo.CurrentCulture.Name + " / ui " + System.Globalization.CultureInfo.CurrentUICulture.Name + ", display scale " + (int)(L.Scale * 100) + "%");
+            Info("culture: " + System.Globalization.CultureInfo.CurrentCulture.Name + " / ui " + System.Globalization.CultureInfo.CurrentUICulture.Name + ", display scale " + (int)(L.Scale * 100) + "%, ui language " + L.Code);
             Info("user: interactive=" + Environment.UserInteractive + ", machine " + Environment.MachineName);
             Info("tls: " + ServicePointManager.SecurityProtocol + ((int)ServicePointManager.SecurityProtocol == 0 ? " (system default)" : ""));
             try

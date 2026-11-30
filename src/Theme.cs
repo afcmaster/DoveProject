@@ -436,10 +436,10 @@ namespace Dove
                 menu.Items.Add(it);
             }
             menu.Items.Add(new ToolStripSeparator());
-            var other = new ToolStripMenuItem("Other...") { ForeColor = Theme.Muted };
+            var other = new ToolStripMenuItem(L.T("Other...")) { ForeColor = Theme.Muted };
             other.Click += (s, a) =>
             {
-                string v = MainForm.Prompt("HTTP method", Text);
+                string v = MainForm.Prompt(L.T("HTTP method"), Text);
                 if (!string.IsNullOrEmpty(v)) Text = v.ToUpperInvariant();
             };
             menu.Items.Add(other);

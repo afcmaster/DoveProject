@@ -17,6 +17,13 @@ namespace Dove
         {
             Log.Init();
             Runner.InitNetwork();
+            try
+            {
+                string cfg = Path.Combine(Store.DefaultDir(), "config.json");
+                var c = File.Exists(cfg) ? Json.Parse(File.ReadAllText(cfg, Encoding.UTF8)) as JObj : null;
+                L.Load(c == null ? null : c.Str("lang"));
+            }
+            catch (Exception ex) { Log.Error("language setup", ex); }
             if (args.Length > 0 && (args[0] == "run" || args[0] == "--help" || args[0] == "-h" || args[0] == "/?"))
             {
                 AttachConsole(-1);
@@ -49,8 +56,8 @@ namespace Dove
             if (args[0] != "run" || args.Length < 2)
             {
                 Console.WriteLine("AFCMaster Dove " + L.Version);
-                Console.WriteLine("Usage:" + " Dove.exe run <collection.json> [-e environment.json] [-g globals.json] [-r \"Folder/Request\"] [-k] [--timeout ms]");
-                Console.WriteLine("  -k  " + "do not verify SSL certificate");
+                Console.WriteLine(L.T("Usage:") + " Dove.exe run <collection.json> [-e environment.json] [-g globals.json] [-r \"Folder/Request\"] [-k] [--timeout ms]");
+                Console.WriteLine("  -k  " + L.T("do not verify SSL certificate"));
                 return 2;
             }
             string colPath = args[1], envPath = null, globPath = null, only = null;
@@ -86,7 +93,7 @@ namespace Dove
                     Console.WriteLine();
                     Console.WriteLine("→ " + r.PathName);
                     Console.WriteLine("  " + (res.Request != null ? res.Request.Method + " " + res.Request.Url : ""));
-                    if (res.Error != null) { Console.WriteLine("  " + "ERROR: " + res.Error); fails++; }
+                    if (res.Error != null) { Console.WriteLine("  " + L.T("ERROR: ") + res.Error); fails++; }
                     else Console.WriteLine("  " + res.Status + " " + res.StatusText + "  " + res.Ms + " ms  " + res.Body.Length + " B");
                     foreach (string l in o.Log) Console.WriteLine("  " + l);
                     foreach (var t in o.Tests)
@@ -97,13 +104,13 @@ namespace Dove
                     }
                 }
                 Console.WriteLine();
-                Console.WriteLine(total + " request(s), " + fails + " failure(s)");
+                Console.WriteLine(total + L.T(" request(s), ") + fails + L.T(" failure(s)"));
                 if (env != null && env.Dirty) Store.WriteFile(envPath, env.Root);
                 return fails > 0 ? 1 : 0;
             }
             catch (Exception ex)
             {
-                Console.WriteLine("ERROR: " + ex.Message);
+                Console.WriteLine(L.T("ERROR: ") + ex.Message);
                 return 2;
             }
         }

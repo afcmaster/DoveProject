@@ -23,6 +23,9 @@ jobs:
           $p = Start-Process dist\Dove.exe -ArgumentList 'run','samples\sample.postman_collection.json','-e','samples\sample.postman_environment.json' -Wait -PassThru -NoNewWindow -RedirectStandardOutput result.txt
           Get-Content result.txt
           if ($p.ExitCode -ne 0) { exit $p.ExitCode }
+      - name: Check language packs
+        shell: pwsh
+        run: tools/check-languages.ps1
       - uses: actions/upload-artifact@v4
         with:
           name: Dove

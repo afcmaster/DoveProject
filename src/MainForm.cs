@@ -312,7 +312,30 @@ namespace Dove
             var btn = new PillButton { Text = L.T("Import a Postman collection"), Size = new Size(L.S(260), L.S(40)) };
             btn.Click += (s, e) => ImportDialog();
             p.Controls.Add(btn);
-            p.Resize += (s, e) => { btn.Left = (p.Width - btn.Width) / 2; btn.Top = p.Height / 2 + L.S(70); p.Invalidate(); };
+            string privacy = L.T("Dove collects nothing and sends nothing except the requests you run.");
+            string terms = L.T("Terms of use");
+            var note = new LinkLabel
+            {
+                Text = privacy + "  " + terms,
+                AutoSize = true,
+                ForeColor = Theme.Muted,
+                LinkColor = Theme.Accent,
+                ActiveLinkColor = Theme.AccentDark,
+                LinkBehavior = LinkBehavior.HoverUnderline,
+                Font = Theme.Small,
+                BackColor = Theme.Card
+            };
+            note.LinkArea = new LinkArea(privacy.Length + 2, terms.Length);
+            note.LinkClicked += (s, e) => TermsForm.Open(this);
+            p.Controls.Add(note);
+            p.Resize += (s, e) =>
+            {
+                btn.Left = (p.Width - btn.Width) / 2;
+                btn.Top = p.Height / 2 + L.S(70);
+                note.Left = (p.Width - note.Width) / 2;
+                note.Top = btn.Bottom + L.S(14);
+                p.Invalidate();
+            };
             p.Paint += (s, e) =>
             {
                 var g = e.Graphics;
@@ -547,10 +570,13 @@ namespace Dove
 
             var help = new ToolStripMenuItem(L.T("&Help"));
             help.DropDownItems.Add(L.T("Open log (dove.log)"), null, (s, e) => { if (Log.FilePath != null && File.Exists(Log.FilePath)) Process.Start("notepad.exe", "\"" + Log.FilePath + "\""); });
+            help.DropDownItems.Add(L.T("Terms of use"), null, (s, e) => TermsForm.Open(this));
             help.DropDownItems.Add(L.T("Project page"), null, (s, e) => Process.Start("https://github.com/afcmaster/DoveProject"));
             help.DropDownItems.Add(L.T("About"), null, (s, e) => MessageBox.Show(this,
                 "AFCMaster Dove " + L.Version + "\r\n" + L.T("Lightweight portable API client, compatible with Postman collections.") +
-                "\r\n\r\n" + L.T("Data: ") + store.Dir + "\r\nMIT License", "AFCMasterDove"));
+                "\r\n\r\n" + L.T("For testing APIs in controlled environments where you are authorized to do so.") +
+                "\r\n" + L.T("Dove collects nothing and sends nothing except the requests you run.") +
+                "\r\n\r\n" + L.T("Data: ") + store.Dir + "\r\n" + L.T("Log: ") + Log.FilePath + "\r\n\r\nMIT License · " + L.T("Help → Terms of use"), "AFCMaster Dove"));
 
             ms.Items.AddRange(new ToolStripItem[] { file, req, envs, cfg, help });
             foreach (ToolStripItem it in new ToolStripItem[] { file, req, envs, cfg, help }) it.ForeColor = Theme.Muted;

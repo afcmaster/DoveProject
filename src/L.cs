@@ -14,7 +14,7 @@ namespace Dove
     /// </summary>
     public static class L
     {
-        public const string Version = "0.2.0";
+        public const string Version = "0.3.0";
 
         /// <summary>Display scale (1 = 96 DPI). Fixed sizes go through S() so they do not shrink at 125%/150%.</summary>
         public static float Scale = 1f;

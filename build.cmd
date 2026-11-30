@@ -15,6 +15,8 @@ if exist src\dove.ico set ICON=/win32icon:src\dove.ico
 rem Embed every language pack from languages\ (English is built into the code).
 set RES=
 for %%f in (languages\*.lang) do set RES=!RES! /resource:%%f,lang.%%~nxf
+rem Embed the terms of use (Help > Terms of use).
+set RES=!RES! /resource:TERMS.md,TERMS.md
 "%CSC%" /nologo /target:winexe /optimize+ /platform:anycpu /utf8output /codepage:65001 /out:dist\Dove.exe %ICON% %RES% /win32manifest:src\app.manifest /r:System.dll /r:System.Core.dll /r:System.Drawing.dll /r:System.Windows.Forms.dll /r:System.Xml.dll /r:System.Xml.Linq.dll src\*.cs
 if errorlevel 1 exit /b 1
 echo.

@@ -5,6 +5,6 @@ using System.Runtime.InteropServices;
 [assembly: AssemblyDescription("Lightweight portable API client compatible with Postman collections")]
 [assembly: AssemblyProduct("AFCMaster Dove")]
 [assembly: AssemblyCopyright("MIT License - AFCMaster Dove contributors")]
-[assembly: AssemblyVersion("0.2.0.0")]
-[assembly: AssemblyFileVersion("0.2.0.0")]
+[assembly: AssemblyVersion("0.3.0.0")]
+[assembly: AssemblyFileVersion("0.3.0.0")]
 [assembly: ComVisible(false)]

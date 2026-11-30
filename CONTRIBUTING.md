@@ -8,6 +8,7 @@ Thanks for your interest! Issues and pull requests are welcome. Please write the
 2. **Portable.** The exe runs on the .NET Framework 4.x that ships with Windows. Do not use APIs that only exist in .NET Core / .NET 5+.
 3. **Faithful to Postman.** A collection Dove saves must open in Postman with nothing lost. Unknown fields are preserved.
 4. **No surprises.** Whatever Dove does not support is shown to the user (Console, a warning). It never fails silently.
+5. **Private by design.** Dove must never collect or send data. No telemetry, analytics, crash reporting, update checks or any network call other than the requests the user runs. Pull requests that add any of these will not be accepted. See [TERMS.md](TERMS.md).
 
 ## Setup
 

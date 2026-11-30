@@ -105,12 +105,17 @@ namespace Dove
             Info("tls: " + ServicePointManager.SecurityProtocol + ((int)ServicePointManager.SecurityProtocol == 0 ? " (system default)" : ""));
             try
             {
-                var proxy = WebRequest.GetSystemWebProxy();
-                var probe = new Uri("https://example.com/");
-                var px = proxy.GetProxy(probe);
-                Info("proxy: " + (px == probe || px == null ? "direct (no system proxy)" : px.ToString()));
+                // Read the proxy settings from the registry only: no network access (no WPAD/PAC lookup).
+                using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Internet Settings"))
+                {
+                    object en = k == null ? null : k.GetValue("ProxyEnable");
+                    string server = k == null ? null : Convert.ToString(k.GetValue("ProxyServer"));
+                    string pac = k == null ? null : Convert.ToString(k.GetValue("AutoConfigURL"));
+                    bool on = en != null && Convert.ToInt32(en) != 0;
+                    Info("proxy: " + (on && !string.IsNullOrEmpty(server) ? server : "no manual proxy") + (string.IsNullOrEmpty(pac) ? "" : ", PAC script configured: " + pac));
+                }
             }
-            catch (Exception ex) { Warn("proxy: could not read system proxy: " + ex.Message); }
+            catch (Exception ex) { Warn("proxy: could not read proxy settings: " + ex.Message); }
             try
             {
                 using (var fonts = new InstalledFontCollection())

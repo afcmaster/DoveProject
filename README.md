@@ -7,6 +7,16 @@ One ~190 KB <code>Dove.exe</code>. No installer, no runtime to download, no acco
 
 ![Dove](docs/screenshot.png)
 
+## Purpose
+
+Dove exists for one thing: **testing REST/HTTP APIs in controlled environments**, such as virtual machines, machines reached through a VPN, customer servers and locked-down workstations, where installing Postman or Insomnia is not possible or not permitted but running a portable tool is allowed.
+
+- Use it only against APIs you own or are authorized to test, and only where the environment's owner allows it.
+- **Dove collects nothing and sends nothing anywhere.** The only network traffic it creates is the requests you run. It has no telemetry, analytics, crash reporting, update checks or accounts.
+- Its only output besides your requests is local: your collections in `dove-data\` and the troubleshooting log `dove.log`, both next to the exe and never sent anywhere.
+
+Read the full [Terms of Use](TERMS.md) before using Dove. They are also in the app under **Help → Terms of use**.
+
 ## Why
 
 Postman, Insomnia and Bruno are great, but they weigh 100–500 MB, need an installer and sometimes a login.
@@ -120,6 +130,17 @@ The look (cards, tabs, pills, colored JSON) and the dove mascot are drawn in cod
 - Plain managed .NET code: no packer, no obfuscation, and it only connects where you tell it to.
 - It never listens on a port, so the Windows firewall prompt does not show up.
 - The exe is not code-signed yet, so SmartScreen may warn on first run. Free open-source signing is on the roadmap.
+
+## Terms of use and privacy
+
+By using Dove you agree to the [Terms of Use](TERMS.md). In short:
+
+- **Purpose:** testing APIs in controlled environments where you are authorized to do so.
+- **Not allowed:** unauthorized access or testing, load or denial-of-service tests, network or vulnerability scanning without written permission, and getting around an organization's policies.
+- **Privacy:** no data collection and no data sharing. Requests go only to the URLs you choose. Files stay on the machine, and the log contains no secrets.
+- **No warranty:** provided "as is" under the MIT License.
+
+Postman and Insomnia are trademarks of their respective owners. Dove is an independent project, not affiliated with them.
 
 ## Contributing
 

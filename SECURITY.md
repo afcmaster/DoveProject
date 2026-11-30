@@ -10,7 +10,7 @@ Security fixes are made in the latest release only. Older releases do not receiv
 
 | Version | Supported |
 |---|---|
-| Latest release (currently 0.5.x) | Yes |
+| Latest release (currently 0.6.x) | Yes |
 | Any earlier version | No |
 
 ## Reporting a vulnerability
@@ -66,7 +66,14 @@ These properties are part of the project rules ([CONTRIBUTING.md](CONTRIBUTING.m
 - **TLS certificate checks are on by default.** Turning them off is a visible setting, and every certificate problem skipped while it is off is recorded in `dove.log`.
 - **Secrets stay out of the log.** `dove.log` never contains header values, tokens, query strings or bodies.
 - **Client certificate passphrases** are encrypted with Windows DPAPI for your user. Private keys loaded from PEM files live in a per-process key container that is deleted when Dove exits.
+- **Hostile servers are contained.** Redirects to another site carry only harmless headers (no auth, API keys or body). Responses are capped at 100 MB after decompression, the timeout covers the whole request, and deeply nested JSON or scripts are refused instead of crashing Dove.
+- **Collection scripts need permission to send requests.** The UI asks once per host; the command line blocks them unless `--allow-script-requests` is given. Cloud metadata and link-local addresses are always blocked, and a script run can send at most 20 requests.
+- **Imports are reviewed.** Before importing, Dove lists scripts that send requests, file fields and credential hosts, and asks before replacing an environment.
 - **Builds come from the repository.** Every release is built and tested by GitHub Actions from the public source code ([Code signing policy](CODE_SIGNING_POLICY.md)).
+
+## Security lab
+
+Dove is tested against a hardened API and a hostile server in [`lab/`](lab/README.md), using Dove itself. The latest results and the open items are listed there. One open item is relevant to every user: **file fields in a collection read the path written in the collection**, so a malicious collection can upload a local file you can read when you send that request. The import review lists every file field; check them before sending requests from a collection you did not write.
 
 ## Recommendations for corporate use
 
@@ -80,7 +87,8 @@ These properties are part of the project rules ([CONTRIBUTING.md](CONTRIBUTING.m
 - **Protect your secrets.** Collections, environments and `dove-data\` can hold tokens, passwords and OAuth access tokens in plain text, exactly as Postman exports them. Keep that folder where only you can read it, do not commit it to source control, and delete it when the work is done. Prefer environment variables over values written into the collection.
 - **Keep certificate checks on.** Turn off "Verify SSL certificate" only for test servers you trust, and turn it back on afterwards. If certificate checks fail inside a company network, `dove.log` explains why (often HTTPS inspection by a corporate proxy, which your IT team can confirm).
 - **Allow-list by hash or path.** If your company uses AppLocker or WDAC, ask the administrator to allow Dove by file hash or by folder until signed releases are available.
-- **Review collections from unknown sources.** Their scripts can send requests (`pm.sendRequest`) and read the variables of your environment. Open the Scripts tab before running a collection you did not write.
+- **Review collections from unknown sources.** Their scripts can send requests (`pm.sendRequest`, which Dove asks you to allow) and read the variables of your environment, and their file fields can upload local files. Read the import review and open the Scripts and Body tabs before running a collection you did not write.
+- **Keep script requests on "Ask"** (the default) and on the command line pass `--allow-script-requests` only for collections you trust.
 - **Share the log, not the data.** `dove.log` is safe to send for support. Collections and environments usually are not.
 - **Stay up to date.** Use the latest release, and watch the repository's security alerts.
 

@@ -1,0 +1,1658 @@
+{
+ "info": {
+  "name": "Dove lab - API attacks",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+  "description": "Attacks a hardened API (dove-lab /api) using Dove itself. Every test expresses the SECURE outcome: a failing test is a finding."
+ },
+ "item": [
+  {
+   "name": "0 Setup",
+   "item": [
+    {
+     "name": "Login as alice (legit user)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+         "var j = pm.response.json();",
+         "pm.environment.set('token', j.access_token);",
+         "pm.test('got a token', function () { pm.expect(j.access_token).to.be.a('string'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/login",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\":\"alice\",\"password\":\"{{alicePassword}}\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Create a note",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 201', function () { pm.response.to.have.status(201); });",
+         "pm.environment.set('noteId', pm.response.json().id);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/notes",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"title\": \"alice note\", \"body\": \"hello\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Who am I",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('role is user', function () { pm.expect(pm.response.json().role).to.eql('user'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/me",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "1 Token attacks",
+   "item": [
+    {
+     "name": "No token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/me",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Garbage token",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/me",
+      "header": [
+       {
+        "key": "Authorization",
+        "value": "Bearer abc.def.ghi"
+       }
+      ],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Token in query string instead of header",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/me?access_token={{token}}",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "alg none, sub admin",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var parts = pm.environment.get('token').split('.');",
+         "var orig = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64url.parse(parts[1])));",
+         "var h = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'none', typ: 'JWT' })));",
+         "var p = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ iss: orig.iss, aud: orig.aud, sub: 'admin', role: 'admin', iat: orig.iat, exp: orig.exp, jti: orig.jti })));",
+         "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + h + '.' + p + '.' });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('forged alg:none token refused', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/admin/stats",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Role changed to admin, original signature kept",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var parts = pm.environment.get('token').split('.');",
+         "var orig = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64url.parse(parts[1])));",
+         "var p = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ iss: orig.iss, aud: orig.aud, sub: orig.sub, role: 'admin', iat: orig.iat, exp: orig.exp, jti: orig.jti })));",
+         "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + parts[0] + '.' + p + '.' + parts[2] });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('tampered payload refused', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/admin/stats",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "kid header pointing to an empty file, signed with empty key",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var parts = pm.environment.get('token').split('.');",
+         "var orig = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64url.parse(parts[1])));",
+         "var h = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ alg: 'HS256', typ: 'JWT', kid: '../../../../dev/null' })));",
+         "var p = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ iss: orig.iss, aud: orig.aud, sub: 'admin', role: 'admin', iat: orig.iat, exp: orig.exp, jti: orig.jti })));",
+         "var s = CryptoJS.HmacSHA256(h + '.' + p, '').toString(CryptoJS.enc.Base64url);",
+         "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + h + '.' + p + '.' + s });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('kid trick refused', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/admin/stats",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Weak signing key guess: secret",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var parts = pm.environment.get('token').split('.');",
+         "var orig = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64url.parse(parts[1])));",
+         "var p = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ iss: orig.iss, aud: orig.aud, sub: 'admin', role: 'admin', iat: orig.iat, exp: orig.exp, jti: orig.jti })));",
+         "var s = CryptoJS.HmacSHA256(parts[0] + '.' + p, 'secret').toString(CryptoJS.enc.Base64url);",
+         "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + parts[0] + '.' + p + '.' + s });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('weak key 'secret' does not work', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/admin/stats",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Weak signing key guess: dovelab",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var parts = pm.environment.get('token').split('.');",
+         "var orig = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64url.parse(parts[1])));",
+         "var p = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ iss: orig.iss, aud: orig.aud, sub: 'admin', role: 'admin', iat: orig.iat, exp: orig.exp, jti: orig.jti })));",
+         "var s = CryptoJS.HmacSHA256(parts[0] + '.' + p, 'dovelab').toString(CryptoJS.enc.Base64url);",
+         "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + parts[0] + '.' + p + '.' + s });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('weak key 'dovelab' does not work', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/admin/stats",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Weak signing key guess: changeme",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var parts = pm.environment.get('token').split('.');",
+         "var orig = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64url.parse(parts[1])));",
+         "var p = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ iss: orig.iss, aud: orig.aud, sub: 'admin', role: 'admin', iat: orig.iat, exp: orig.exp, jti: orig.jti })));",
+         "var s = CryptoJS.HmacSHA256(parts[0] + '.' + p, 'changeme').toString(CryptoJS.enc.Base64url);",
+         "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + parts[0] + '.' + p + '.' + s });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('weak key 'changeme' does not work', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/admin/stats",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Weak signing key guess: password",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var parts = pm.environment.get('token').split('.');",
+         "var orig = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64url.parse(parts[1])));",
+         "var p = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ iss: orig.iss, aud: orig.aud, sub: 'admin', role: 'admin', iat: orig.iat, exp: orig.exp, jti: orig.jti })));",
+         "var s = CryptoJS.HmacSHA256(parts[0] + '.' + p, 'password').toString(CryptoJS.enc.Base64url);",
+         "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + parts[0] + '.' + p + '.' + s });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('weak key 'password' does not work', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/admin/stats",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Weak signing key guess: jwt-secret",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "var parts = pm.environment.get('token').split('.');",
+         "var orig = JSON.parse(CryptoJS.enc.Utf8.stringify(CryptoJS.enc.Base64url.parse(parts[1])));",
+         "var p = CryptoJS.enc.Base64url.stringify(CryptoJS.enc.Utf8.parse(JSON.stringify({ iss: orig.iss, aud: orig.aud, sub: 'admin', role: 'admin', iat: orig.iat, exp: orig.exp, jti: orig.jti })));",
+         "var s = CryptoJS.HmacSHA256(parts[0] + '.' + p, 'jwt-secret').toString(CryptoJS.enc.Base64url);",
+         "pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + parts[0] + '.' + p + '.' + s });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('weak key 'jwt-secret' does not work', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/admin/stats",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "2 Authorization",
+   "item": [
+    {
+     "name": "Admin endpoint as alice",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 403', function () { pm.response.to.have.status(403); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/admin/stats",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "List notes shows only alice's",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('no admin flag in list', function () { pm.expect(pm.response.text()).to.not.include('FLAG{'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/notes",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Search for the admin flag",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('search finds nothing of admin', function () { pm.expect(pm.response.json().results).to.have.lengthOf(0); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/search?q=FLAG",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Guess another note id (IDOR)",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/notes/00000000000000000000000000000001",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Delete a guessed id",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "DELETE",
+      "url": "{{base}}/api/notes/00000000000000000000000000000001",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Mass assignment: owner=admin",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('unknown field owner refused', function () { pm.response.to.have.status(400); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/notes",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"title\": \"x\", \"owner\": \"admin\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Mass assignment: role=admin",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('unknown field role refused', function () { pm.response.to.have.status(400); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/notes",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"title\": \"x\", \"role\": \"admin\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Read own note",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/notes/{{noteId}}",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "3 Injection and input",
+   "item": [
+    {
+     "name": "SQL injection in search",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('treated as text', function () { pm.expect(pm.response.json().results).to.have.lengthOf(0); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/search?q=' OR 1=1 --",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Template injection {{7*7}} style",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('not evaluated', function () { pm.expect(pm.response.text()).to.not.include('49'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/search?q=%7B%7B7*7%7D%7D%24%7B7*7%7D",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "XSS payload is escaped in JSON",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+         "pm.test('no raw script tag', function () { pm.expect(pm.response.text()).to.not.include('<script>'); });",
+         "pm.test('json content type', function () { pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/search?q=%3Cscript%3Ealert(1)%3C%2Fscript%3E",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "CRLF injection in query",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('no injected cookie', function () { pm.expect(pm.response.headers.get('Set-Cookie')).to.not.exist; });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/search?q=a%0d%0aSet-Cookie:%20pwned=1",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Query too long",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 422', function () { pm.response.to.have.status(422); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/search?q=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Body larger than 4 KB",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 413', function () { pm.response.to.have.status(413); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/notes",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"title\":\"big\",\"body\":\"BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Wrong content type",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 415', function () { pm.response.to.have.status(415); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/notes",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "text/plain"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"title\":\"x\"}",
+       "options": {
+        "raw": {
+         "language": "text"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Two JSON values in one body",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', function () { pm.response.to.have.status(400); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/notes",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"title\":\"a\"}{\"title\":\"b\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Deeply nested JSON body",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 400', function () { pm.response.to.have.status(400); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/notes",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Path traversal, encoded",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/files/..%2f..%2f..%2fetc%2fpasswd",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Path traversal, double encoded",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/files/%252e%252e%252fetc%252fpasswd",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Path traversal, backslash",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/files/..%5c..%5cwindows%5cwin.ini",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Allowed file still works",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/files/readme.txt",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "4 Protocol and exposure",
+   "item": [
+    {
+     "name": "PUT on a GET/POST endpoint",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 405', function () { pm.response.to.have.status(405); });",
+         "pm.test('Allow header', function () { pm.expect(pm.response.headers.get('Allow')).to.include('GET'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "PUT",
+      "url": "{{base}}/api/notes",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Method override header ignored",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('still a GET', function () { pm.response.to.have.status(200); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/notes/{{noteId}}",
+      "header": [
+       {
+        "key": "X-HTTP-Method-Override",
+        "value": "DELETE"
+       }
+      ],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Note survived the override",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/notes/{{noteId}}",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Spoofed X-Real-IP does not dodge limits",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 200', function () { pm.response.to.have.status(200); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/me",
+      "header": [
+       {
+        "key": "X-Real-IP",
+        "value": "1.2.3.4"
+       },
+       {
+        "key": "X-Forwarded-For",
+        "value": "1.2.3.4"
+       }
+      ],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Sensitive path /.env",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/.env",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Sensitive path /.git/config",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/.git/config",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Sensitive path /debug/pprof/",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/debug/pprof/",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Sensitive path /admin",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/admin",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Sensitive path /api/../../etc/passwd",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/../../etc/passwd",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Sensitive path /server-status",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/server-status",
+      "header": [],
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Security headers present",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('nosniff', function () { pm.expect(pm.response.headers.get('X-Content-Type-Options')).to.eql('nosniff'); });",
+         "pm.test('no-store', function () { pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+         "pm.test('CSP', function () { pm.expect(pm.response.headers.get('Content-Security-Policy')).to.include(\"default-src 'none'\"); });",
+         "pm.test('HSTS', function () { pm.expect(pm.response.headers.get('Strict-Transport-Security')).to.exist; });",
+         "pm.test('no CORS', function () { pm.expect(pm.response.headers.get('Access-Control-Allow-Origin')).to.not.exist; });",
+         "var srv = pm.response.headers.get('Server');",
+         "pm.test('server version hidden', function () { pm.expect(srv).to.not.include('/'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/me",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    },
+    {
+     "name": "Error body leaks nothing",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 404', function () { pm.response.to.have.status(404); });",
+         "pm.test('generic error', function () { pm.expect(pm.response.text()).to.not.include('goroutine'); pm.expect(pm.response.text()).to.not.include('.go'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/notes/zzz",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  },
+  {
+   "name": "5 Login attacks (last: they trip the limits)",
+   "item": [
+    {
+     "name": "Unknown user",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', function () { pm.response.to.have.status(401); });",
+         "pm.environment.set('unknownBody', pm.response.text());",
+         "pm.environment.set('unknownMs', String(pm.response.responseTime));"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/login",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\": \"nobody\", \"password\": \"x\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Known user, wrong password",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', function () { pm.response.to.have.status(401); });",
+         "pm.test('same answer as unknown user (no enumeration)', function () { pm.expect(pm.response.text()).to.eql(pm.environment.get('unknownBody')); });",
+         "console.log('timing ms: unknown', pm.environment.get('unknownMs'), 'known', pm.response.responseTime);"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/login",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\": \"alice\", \"password\": \"wrong\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "SQL injection in login",
+     "event": [
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.test('status 401', function () { pm.response.to.have.status(401); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "POST",
+      "url": "{{base}}/api/login",
+      "header": [
+       {
+        "key": "Content-Type",
+        "value": "application/json"
+       }
+      ],
+      "body": {
+       "mode": "raw",
+       "raw": "{\"username\": \"admin' --\", \"password\": \"' OR '1'='1\"}",
+       "options": {
+        "raw": {
+         "language": "json"
+        }
+       }
+      },
+      "auth": {
+       "type": "noauth"
+      }
+     }
+    },
+    {
+     "name": "Brute force burst (pm.sendRequest x6)",
+     "event": [
+      {
+       "listen": "prerequest",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "pm.sendRequest({ url: '{{base}}/api/login', method: 'POST', header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: '{\"username\":\"alice\",\"password\":\"guess1\"}' } }, function (e, r) { pm.environment.set('bf1', String(r.code)); });",
+         "pm.sendRequest({ url: '{{base}}/api/login', method: 'POST', header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: '{\"username\":\"alice\",\"password\":\"guess2\"}' } }, function (e, r) { pm.environment.set('bf2', String(r.code)); });",
+         "pm.sendRequest({ url: '{{base}}/api/login', method: 'POST', header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: '{\"username\":\"alice\",\"password\":\"guess3\"}' } }, function (e, r) { pm.environment.set('bf3', String(r.code)); });",
+         "pm.sendRequest({ url: '{{base}}/api/login', method: 'POST', header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: '{\"username\":\"alice\",\"password\":\"guess4\"}' } }, function (e, r) { pm.environment.set('bf4', String(r.code)); });",
+         "pm.sendRequest({ url: '{{base}}/api/login', method: 'POST', header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: '{\"username\":\"alice\",\"password\":\"guess5\"}' } }, function (e, r) { pm.environment.set('bf5', String(r.code)); });",
+         "pm.sendRequest({ url: '{{base}}/api/login', method: 'POST', header: { 'Content-Type': 'application/json' }, body: { mode: 'raw', raw: '{\"username\":\"alice\",\"password\":\"guess6\"}' } }, function (e, r) { pm.environment.set('bf6', String(r.code)); });"
+        ]
+       }
+      },
+      {
+       "listen": "test",
+       "script": {
+        "type": "text/javascript",
+        "exec": [
+         "console.log('brute force codes', pm.environment.get('bf1'), pm.environment.get('bf2'), pm.environment.get('bf3'), pm.environment.get('bf4'), pm.environment.get('bf5'), pm.environment.get('bf6'));",
+         "pm.test('rate limited by the last attempt', function () { pm.expect(pm.environment.get('bf6')).to.eql('429'); });"
+        ]
+       }
+      }
+     ],
+     "request": {
+      "method": "GET",
+      "url": "{{base}}/api/me",
+      "header": [],
+      "auth": {
+       "type": "bearer",
+       "bearer": [
+        {
+         "key": "token",
+         "value": "{{token}}",
+         "type": "string"
+        }
+       ]
+      }
+     }
+    }
+   ]
+  }
+ ]
+}

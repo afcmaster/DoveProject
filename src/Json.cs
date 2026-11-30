@@ -173,6 +173,8 @@ namespace Dove
         {
             readonly string s;
             public int I;
+            int depth;
+            const int MaxDepth = 512;
 
             public Parser(string text)
             {
@@ -209,10 +211,11 @@ namespace Dove
 
             JObj Obj()
             {
+                if (++depth > MaxDepth) throw Err("JSON nested more than 512 levels");
                 var o = new JObj();
                 I++;
                 Ws();
-                if (I < s.Length && s[I] == '}') { I++; return o; }
+                if (I < s.Length && s[I] == '}') { I++; depth--; return o; }
                 while (true)
                 {
                     Ws();
@@ -225,24 +228,25 @@ namespace Dove
                     o[k] = Value();
                     Ws();
                     if (I < s.Length && s[I] == ',') { I++; continue; }
-                    if (I < s.Length && s[I] == '}') { I++; return o; }
+                    if (I < s.Length && s[I] == '}') { I++; depth--; return o; }
                     throw Err("Expected ',' or '}'");
                 }
             }
 
             List<object> Arr()
             {
+                if (++depth > MaxDepth) throw Err("JSON nested more than 512 levels");
                 var a = new List<object>();
                 I++;
                 Ws();
-                if (I < s.Length && s[I] == ']') { I++; return a; }
+                if (I < s.Length && s[I] == ']') { I++; depth--; return a; }
                 while (true)
                 {
                     Ws();
                     a.Add(Value());
                     Ws();
                     if (I < s.Length && s[I] == ',') { I++; continue; }
-                    if (I < s.Length && s[I] == ']') { I++; return a; }
+                    if (I < s.Length && s[I] == ']') { I++; depth--; return a; }
                     throw Err("Expected ',' or ']'");
                 }
             }

@@ -41,9 +41,26 @@ namespace Dove
         public void Run(string code, string label)
         {
             if (string.IsNullOrEmpty(code) || code.Trim().Length == 0) return;
+            if (code.Length > 256 * 1024 || Nesting(code) > 200)
+            {
+                Log.Add("⚠ " + L.T("script not run: larger than 256 KB or nested more than 200 levels (") + label + ")");
+                Dove.Log.Warn("script refused by size or nesting limit: " + label);
+                return;
+            }
             aliases = new Dictionary<string, object>();
             scriptLabel = label;
             foreach (string st in Split(StripComments(code))) Exec(st, null);
+        }
+
+        static int Nesting(string code)
+        {
+            int depth = 0, max = 0;
+            foreach (char c in code)
+            {
+                if (c == '(' || c == '[' || c == '{') { if (++depth > max) max = depth; }
+                else if (c == ')' || c == ']' || c == '}') depth--;
+            }
+            return max;
         }
 
         // ---------- execution ----------

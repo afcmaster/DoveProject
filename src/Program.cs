@@ -58,10 +58,14 @@ namespace Dove
                 Console.WriteLine("AFCMaster Dove " + L.Version);
                 Console.WriteLine(L.T("Usage:") + " Dove.exe run <collection.json> [-e environment.json] [-g globals.json] [-r \"Folder/Request\"] [-k] [--timeout ms]");
                 Console.WriteLine("  -k  " + L.T("do not verify SSL certificate"));
+                Console.WriteLine("  --allow-script-requests  " + L.T("let collection scripts send requests (pm.sendRequest); blocked by default"));
+                Console.WriteLine("  --max-response-mb N      " + L.T("largest response to read, in MB (default 100)"));
+                Console.WriteLine("  --show-secrets           " + L.T("print query string values (hidden by default: they often hold API keys)"));
                 return 2;
             }
             string colPath = args[1], envPath = null, globPath = null, only = null;
             var opt = new SendOptions();
+            bool showSecrets = false;
             try
             {
                 string cfgPath = Path.Combine(Store.DefaultDir(), "config.json");
@@ -76,6 +80,9 @@ namespace Dove
                     case "-g": globPath = args[++i]; break;
                     case "-r": only = args[++i]; break;
                     case "-k": opt.VerifySsl = false; break;
+                    case "--allow-script-requests": opt.ScriptRequests = "allow"; break;
+                    case "--show-secrets": showSecrets = true; break;
+                    case "--max-response-mb": opt.MaxResponseBytes = long.Parse(args[++i]) * 1024L * 1024L; break;
                     case "--timeout": opt.TimeoutMs = int.Parse(args[++i]); break;
                 }
             }
@@ -98,7 +105,7 @@ namespace Dove
                     var res = o.Result;
                     Console.WriteLine();
                     Console.WriteLine("→ " + r.PathName);
-                    Console.WriteLine("  " + (res.Request != null ? res.Request.Method + " " + res.Request.Url : ""));
+                    Console.WriteLine("  " + (res.Request != null ? res.Request.Method + " " + (showSecrets ? res.Request.Url : Log.MaskQuery(res.Request.Url)) : ""));
                     if (res.Error != null) { Console.WriteLine("  " + L.T("ERROR: ") + res.Error); fails++; }
                     else Console.WriteLine("  " + res.Status + " " + res.StatusText + "  " + res.Ms + " ms  " + res.Body.Length + " B");
                     foreach (string l in o.Log) Console.WriteLine("  " + l);

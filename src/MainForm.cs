@@ -70,6 +70,19 @@ namespace Dove
             store.Load();
             ReadConfig();
             BuildUi();
+            options.AskScriptRequest = (method, url) =>
+            {
+                bool ok = false;
+                Action ask = () =>
+                {
+                    ok = MessageBox.Show(this,
+                        L.T("A script in this collection wants to send a request:") + "\r\n\r\n" + method + " " + Log.SafeUrl(url) + "\r\n\r\n" +
+                        L.T("Allow scripts to send requests to this host until Dove closes? Allow only if you trust this collection: a script can send your variables (tokens, passwords) to this address."),
+                        L.T("Script request"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+                };
+                try { if (InvokeRequired) Invoke(ask); else ask(); } catch { ok = false; }
+                return ok;
+            };
             BuildTree(null);
             RefreshEnvCombo();
             ShowEmpty();
@@ -556,6 +569,33 @@ namespace Dove
             miFollow.CheckedChanged += (s, e) => { options.FollowRedirects = miFollow.Checked; store.Config["followRedirects"] = options.FollowRedirects; store.SaveConfig(); };
             cfg.DropDownItems.Add(miVerifySsl);
             cfg.DropDownItems.Add(miFollow);
+            var scriptReq = new ToolStripMenuItem(L.T("Script requests (pm.sendRequest)"));
+            foreach (var pol in new[] { new[] { "ask", L.T("Ask for each host (recommended)") }, new[] { "allow", L.T("Always allow") }, new[] { "block", L.T("Block") } })
+            {
+                string code = pol[0];
+                var it = new ToolStripMenuItem(pol[1]) { Checked = options.ScriptRequests == code };
+                it.Click += (s, e) =>
+                {
+                    options.ScriptRequests = code;
+                    lock (options.ScriptHostsAllowed) { options.ScriptHostsAllowed.Clear(); options.ScriptHostsBlocked.Clear(); }
+                    store.Config["scriptRequests"] = code;
+                    store.SaveConfig();
+                    foreach (ToolStripItem x in scriptReq.DropDownItems) { var mi = x as ToolStripMenuItem; if (mi != null) mi.Checked = mi == it; }
+                };
+                scriptReq.DropDownItems.Add(it);
+            }
+            cfg.DropDownItems.Add(scriptReq);
+            cfg.DropDownItems.Add(L.T("Maximum response size..."), null, (s, e) =>
+            {
+                string v = Prompt(L.T("Maximum response size in MB (0 for no limit)"), (options.MaxResponseBytes / (1024 * 1024)).ToString());
+                int mb;
+                if (v != null && int.TryParse(v, out mb) && mb >= 0)
+                {
+                    options.MaxResponseBytes = mb * 1024L * 1024L;
+                    store.Config["maxResponseMB"] = new JNum(mb.ToString());
+                    store.SaveConfig();
+                }
+            });
             cfg.DropDownItems.Add(L.T("Client certificates (mTLS)..."), null, (s, e) =>
             {
                 using (var f = new CertsForm(options.Certificates)) f.ShowDialog(this);
@@ -1394,6 +1434,14 @@ namespace Dove
             string schema = info == null ? "" : (info.Str("schema") ?? "");
             if (schema.Contains("v1.")) { report.Add(L.T("v1 format not supported: export as v2.1 from Postman.")); return null; }
             var tmp = new CollectionDoc { Root = root };
+            string review = ImportReview.Check(root);
+            if (review != null && MessageBox.Show(this, L.T("Review before importing \"") + tmp.Name + "\":\r\n\r\n" + review + "\r\n" + L.T("Import this collection?"),
+                    L.T("Import review"), MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+            {
+                report.Add(L.T("Collection \"") + tmp.Name + L.T("\": not imported (you declined after the review)"));
+                Log.Info("import declined after review: " + tmp.Name);
+                return null;
+            }
             var existing = store.Collections.FirstOrDefault(c => c.Name == tmp.Name);
             CollectionDoc doc;
             if (existing != null && MessageBox.Show(this, L.T("A collection named \"") + tmp.Name + L.T("\" already exists. Replace it?"), "AFCMaster Dove", MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes)
@@ -1418,8 +1466,13 @@ namespace Dove
             var existing = store.Envs.FirstOrDefault(e => e.Name == tmp.Name);
             if (existing != null)
             {
-                existing.Root = root;
-                store.Save(existing);
+                var ans = MessageBox.Show(this, L.T("An environment named \"") + tmp.Name + L.T("\" already exists. Replace its variables with the imported ones?") + "\r\n\r\n" +
+                    L.T("Yes: replace   No: import as a copy   Cancel: skip") + "\r\n\r\n" +
+                    L.T("Replace only if you trust the file: an environment decides where your requests and credentials go."),
+                    L.T("Import environment"), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
+                if (ans == DialogResult.Cancel) { report.Add(L.T("Environment \"") + tmp.Name + L.T("\": skipped")); return; }
+                if (ans == DialogResult.Yes) { existing.Root = root; store.Save(existing); }
+                else { root["name"] = tmp.Name + L.T(" (imported)"); root["id"] = Guid.NewGuid().ToString(); store.AddEnv(root); }
             }
             else store.AddEnv(root);
             if (store.Config.Str("env") == null) store.Config["env"] = tmp.Name;
@@ -1478,6 +1531,10 @@ namespace Dove
             v = store.Config["followRedirects"];
             if (v is bool) options.FollowRedirects = (bool)v;
             options.Certificates = ClientCerts.FromConfig(store.Config);
+            string sr = store.Config.Str("scriptRequests");
+            if (sr == "ask" || sr == "allow" || sr == "block") options.ScriptRequests = sr;
+            int maxMb = ConfigInt("maxResponseMB", 100);
+            if (maxMb >= 0) options.MaxResponseBytes = maxMb * 1024L * 1024L;
             int t = ConfigInt("timeoutMs", 30000);
             if (t > 0) options.TimeoutMs = t;
             int w = ConfigInt("w", 0), h = ConfigInt("h", 0);

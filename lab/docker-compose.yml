@@ -1,0 +1,30 @@
+# dove-lab on the VPS (afcvpc01), behind the AFCMasterVBC edge (FMK pattern 17):
+#   - no published port: the edge reaches it by the alias `dovelab` on the external `borda` network;
+#   - secrets in /opt/dove-lab/.env (DOVELAB_*), created on the VPS and never committed;
+#   - small, read-only and capped, so lab traffic cannot hurt the production services on the same machine.
+#
+#   cd /opt/dove-lab && docker compose up -d --build
+name: dove-lab
+services:
+  lab:
+    build: .
+    image: dove-lab:local
+    restart: unless-stopped
+    env_file: .env
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 64m
+    cpus: 0.25
+    pids_limit: 64
+    logging:
+      driver: json-file
+      options: {max-size: "5m", max-file: "2"}
+    networks:
+      borda:
+        aliases: [dovelab]
+
+networks:
+  borda:
+    external: true
+    name: borda

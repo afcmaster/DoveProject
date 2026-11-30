@@ -16,6 +16,14 @@ namespace Dove
         public int TimeoutMs = 30000;
         public CookieContainer Cookies = new CookieContainer();
         public List<ClientCert> Certificates = new List<ClientCert>();
+        /// <summary>Largest response body Dove reads (after decompression). 0 = no limit.</summary>
+        public long MaxResponseBytes = 100L * 1024 * 1024;
+        /// <summary>Requests sent by collection scripts (pm.sendRequest): "ask", "allow" or "block".</summary>
+        public string ScriptRequests = "ask";
+        /// <summary>Asks the user (method, url) whether a script may send this request. Null = cannot ask (blocked).</summary>
+        public Func<string, string, bool> AskScriptRequest;
+        public readonly HashSet<string> ScriptHostsAllowed = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        public readonly HashSet<string> ScriptHostsBlocked = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
     }
 
     public class Prepared
@@ -152,8 +160,12 @@ namespace Dove
                 }
             }
             if (url.Length > 0 && !SchemeRx.IsMatch(url)) url = "http://" + url;
+            if (url.Length > 32768)
+                throw new InvalidOperationException(L.T("The URL is longer than 32 KB after variables were replaced. Check for variables that expand into each other."));
             p.Url = url;
-            foreach (string u in Resolver.Unresolved(url)) log.Add(L.T("⚠ undefined variable: ") + "{{" + u + "}}");
+            var unknown = Resolver.Unresolved(url);
+            for (int i = 0; i < unknown.Count && i < 10; i++) log.Add(L.T("⚠ undefined variable: ") + "{{" + unknown[i] + "}}");
+            if (unknown.Count > 10) log.Add(L.T("⚠ undefined variables: ") + (unknown.Count - 10) + L.T(" more"));
 
             // headers
             foreach (object o in Pm.Headers(req))
@@ -348,7 +360,82 @@ namespace Dove
             s.Write(b, 0, b.Length);
         }
 
+        static readonly string[] SafeOnRedirect = { "Accept", "Accept-Language", "Accept-Encoding", "User-Agent", "Cache-Control" };
+
+        /// <summary>
+        /// Sends the request and follows redirects itself (up to 10). When a redirect goes to another origin
+        /// (host, port or scheme), only harmless headers go along: auth, API keys, cookies set by hand and
+        /// credentials are dropped, so a server cannot forward your secrets to another site.
+        /// </summary>
         public static HttpResult Send(Prepared p, SendOptions o, Action<HttpWebRequest> onCreated, List<string> log)
+        {
+            var cur = p;
+            long total = 0;
+            HttpResult r = null;
+            for (int hop = 0; ; hop++)
+            {
+                r = SendOnce(cur, o, onCreated, log);
+                total += r.Ms;
+                if (r.Error != null || !o.FollowRedirects || !IsRedirect(r.Status)) break;
+                string loc = r.Header("Location");
+                if (string.IsNullOrEmpty(loc)) break;
+                if (hop >= 10) { r.Error = L.T("Too many redirects (more than 10)."); break; }
+                Uri from = new Uri(cur.Url), next;
+                if (!Uri.TryCreate(from, loc, out next) || (next.Scheme != "http" && next.Scheme != "https"))
+                {
+                    log.Add("⚠ " + L.T("redirect to an unsupported address was not followed: ") + loc);
+                    break;
+                }
+                var np = new Prepared { Url = next.AbsoluteUri, Method = cur.Method, Body = cur.Body, Credentials = cur.Credentials };
+                if (r.Status == 303 || ((r.Status == 301 || r.Status == 302) && cur.Method == "POST")) { np.Method = "GET"; np.Body = null; }
+                bool sameOrigin = next.Scheme == from.Scheme && string.Equals(next.Host, from.Host, StringComparison.OrdinalIgnoreCase) && next.Port == from.Port;
+                var removed = new List<string>();
+                foreach (var h in cur.Headers)
+                {
+                    bool keep = sameOrigin || Array.Exists(SafeOnRedirect, x => string.Equals(x, h.Key, StringComparison.OrdinalIgnoreCase))
+                                || (np.Body != null && string.Equals(h.Key, "Content-Type", StringComparison.OrdinalIgnoreCase));
+                    if (np.Body == null && string.Equals(h.Key, "Content-Type", StringComparison.OrdinalIgnoreCase)) keep = false;
+                    if (keep) np.Headers.Add(h); else if (!sameOrigin) removed.Add(h.Key);
+                }
+                if (!sameOrigin)
+                {
+                    np.Credentials = null;
+                    if (np.Body != null) { log.Add("⚠ " + L.T("redirect to another site: the request body was not sent again")); np.Body = null; if (np.Method != "GET" && np.Method != "HEAD") np.Method = "GET"; }
+                }
+                log.Add(L.T("redirect ") + r.Status + " → " + Log.SafeUrl(np.Url));
+                if (removed.Count > 0)
+                {
+                    string names = string.Join(", ", removed.ToArray());
+                    log.Add("⚠ " + L.T("redirect to another site: headers not sent there: ") + names);
+                    Log.Warn("redirect from " + from.Host + " to " + next.Host + ": headers not forwarded: " + names);
+                }
+                cur = np;
+            }
+            r.Ms = total;
+            r.Request = p;
+            r.FinalUrl = cur.Url;
+            return r;
+        }
+
+        static bool IsRedirect(int s) { return s == 301 || s == 302 || s == 303 || s == 307 || s == 308; }
+
+        /// <summary>0 = complete, 1 = larger than max, 2 = the whole-request deadline passed.</summary>
+        static int CopyLimited(Stream src, Stream dst, long max, Stopwatch sw, int timeoutMs)
+        {
+            var buf = new byte[81920];
+            long total = 0;
+            int n;
+            while ((n = src.Read(buf, 0, buf.Length)) > 0)
+            {
+                total += n;
+                if (max > 0 && total > max) return 1;
+                if (timeoutMs > 0 && sw.ElapsedMilliseconds > timeoutMs) return 2;
+                dst.Write(buf, 0, n);
+            }
+            return 0;
+        }
+
+        static HttpResult SendOnce(Prepared p, SendOptions o, Action<HttpWebRequest> onCreated, List<string> log)
         {
             var r = new HttpResult();
             r.Request = p;
@@ -360,13 +447,12 @@ namespace Dove
             }
             catch (Exception ex)
             {
-                r.Error = L.T("Invalid URL: ") + p.Url + " (" + ex.Message + ")";
+                r.Error = L.T("Invalid URL: ") + Log.SafeUrl(p.Url) + " (" + ex.Message + ")";
                 Log.Warn("invalid url: " + Log.SafeUrl(p.Url) + " (" + ex.Message + ")");
                 return r;
             }
             req.Method = p.Method;
-            req.AllowAutoRedirect = o.FollowRedirects;
-            req.MaximumAutomaticRedirections = 10;
+            req.AllowAutoRedirect = false; // followed by Send(), which strips secrets on cross-site redirects
             req.Timeout = o.TimeoutMs;
             req.ReadWriteTimeout = o.TimeoutMs;
             req.AutomaticDecompression = DecompressionMethods.GZip | DecompressionMethods.Deflate;
@@ -423,8 +509,26 @@ namespace Dove
                 using (resp)
                 {
                     var ms = new MemoryStream();
+                    int copied = 0;
                     using (var s = resp.GetResponseStream())
-                        if (s != null) s.CopyTo(ms);
+                        if (s != null) copied = CopyLimited(s, ms, o.MaxResponseBytes, sw, o.TimeoutMs);
+                    if (copied == 2)
+                    {
+                        r.Error = L.T("Timed out. The whole request took longer than ") + (o.TimeoutMs / 1000) + L.T(" s (Settings → Timeout); Dove stopped reading the response.");
+                        r.Ms = sw.ElapsedMilliseconds;
+                        Log.Warn("response stopped at the deadline (" + o.TimeoutMs + " ms): " + p.Method + " " + Log.SafeUrl(p.Url));
+                        try { req.Abort(); } catch { }
+                        return r;
+                    }
+                    if (copied == 1)
+                    {
+                        long mb = o.MaxResponseBytes / (1024 * 1024);
+                        r.Error = L.T("The response is larger than ") + mb + L.T(" MB (after decompression); Dove stopped reading it. Change the limit in Settings → Maximum response size.");
+                        r.Ms = sw.ElapsedMilliseconds;
+                        Log.Warn("response over " + mb + " MB stopped: " + p.Method + " " + Log.SafeUrl(p.Url));
+                        try { req.Abort(); } catch { }
+                        return r;
+                    }
                     r.Body = ms.ToArray();
                     r.Ms = sw.ElapsedMilliseconds;
                     r.Status = (int)resp.StatusCode;

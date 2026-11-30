@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Net;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -22,6 +23,55 @@ namespace Dove
         public SendOptions Options;
         public ItemRef Item;
         public readonly List<HeaderOp> HeaderOps = new List<HeaderOp>();
+        int scriptRequests;
+        const int MaxScriptRequests = 20;
+
+        static readonly string[] MetadataNames = { "metadata", "metadata.google.internal", "metadata.azure.internal", "instance-data", "instance-data.ec2.internal" };
+
+        /// <summary>
+        /// Decides whether a script may send this request. Cloud metadata and link-local addresses are always
+        /// refused (on a cloud VM they hand out the machine's credentials). Other hosts follow Settings →
+        /// Script requests: ask once per host per session, always allow, or block.
+        /// </summary>
+        bool ScriptGate(string method, string url, out string why)
+        {
+            why = null;
+            Uri u;
+            if (!Uri.TryCreate(url, UriKind.Absolute, out u) || (u.Scheme != "http" && u.Scheme != "https")) { why = L.T("invalid address"); return false; }
+            if (++scriptRequests > MaxScriptRequests) { why = L.T("more than 20 requests from one script run"); return false; }
+            string host = u.Host.Trim('[', ']').ToLowerInvariant();
+            if (Array.IndexOf(MetadataNames, host) >= 0) { why = L.T("cloud metadata address (always blocked)"); return false; }
+            var ips = new List<IPAddress>();
+            IPAddress ip;
+            if (IPAddress.TryParse(host, out ip)) ips.Add(ip);
+            else { try { ips.AddRange(Dns.GetHostAddresses(host)); } catch { } }
+            foreach (var a in ips)
+                if (LinkLocal(a)) { why = L.T("link-local or cloud metadata address (always blocked): ") + a; return false; }
+            var opt = Options ?? new SendOptions { ScriptRequests = "block" };
+            string policy = (opt.ScriptRequests ?? "ask").ToLowerInvariant();
+            if (policy == "allow") return true;
+            if (policy == "block") { why = L.T("script requests are blocked (Settings → Script requests)"); return false; }
+            lock (opt.ScriptHostsAllowed)
+            {
+                if (opt.ScriptHostsAllowed.Contains(host)) return true;
+                if (opt.ScriptHostsBlocked.Contains(host)) { why = L.T("you refused requests from scripts to ") + host; return false; }
+            }
+            if (opt.AskScriptRequest == null) { why = L.T("script requests need permission (command line: --allow-script-requests)"); return false; }
+            bool ok;
+            try { ok = opt.AskScriptRequest(method, url); } catch { ok = false; }
+            lock (opt.ScriptHostsAllowed) { if (ok) opt.ScriptHostsAllowed.Add(host); else opt.ScriptHostsBlocked.Add(host); }
+            if (!ok) why = L.T("you refused requests from scripts to ") + host;
+            return ok;
+        }
+
+        static bool LinkLocal(IPAddress a)
+        {
+            if (a.IsIPv6LinkLocal) return true;
+            byte[] b = a.GetAddressBytes();
+            if (b.Length == 4) return b[0] == 169 && b[1] == 254;
+            if (b.Length == 16) return b[0] == 0xfd && b[1] == 0x00 && b[2] == 0x0e && b[3] == 0xc2; // fd00:ec2::/32 (AWS metadata over IPv6)
+            return false;
+        }
 
         // ---------- value types ----------
 
@@ -422,7 +472,15 @@ namespace Dove
                 BuildBody(p, o.Obj("body"));
             }
             if (p.Url.Length > 0 && !p.Url.Contains("://")) p.Url = "http://" + p.Url;
-            var r = Runner.Send(p, Options ?? new SendOptions(), null, Log);
+            string why;
+            HttpResult r;
+            if (!ScriptGate(p.Method, p.Url, out why))
+            {
+                Log.Add("⚠ pm.sendRequest " + L.T("blocked: ") + p.Method + " " + Dove.Log.SafeUrl(p.Url) + " (" + why + ")");
+                Dove.Log.Warn("script request blocked: " + p.Method + " " + Dove.Log.SafeUrl(p.Url) + " (" + why + ")");
+                r = new HttpResult { Error = L.T("blocked: ") + why, Request = p };
+            }
+            else r = Runner.Send(p, Options ?? new SendOptions(), null, Log);
             Log.Add("pm.sendRequest: " + p.Method + " " + Dove.Log.SafeUrl(p.Url) + " → " + (r.Error != null ? L.T("error: ") + r.Error : r.Status + " " + r.StatusText));
             var res = r.Error == null ? new RespProxy { R = r } : null;
             if (!statement) return res == null ? (object)Unknown : res;

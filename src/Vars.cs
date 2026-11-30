@@ -100,6 +100,7 @@ namespace Dove
                     return m.Value;
                 });
                 s = r;
+                if (s.Length > 5 * 1024 * 1024) break; // variables that expand into each other must not eat the memory
                 if (!changed || s.IndexOf("{{", StringComparison.Ordinal) < 0) break;
             }
             return s;
@@ -109,7 +110,9 @@ namespace Dove
         {
             var list = new List<string>();
             if (string.IsNullOrEmpty(s)) return list;
-            foreach (Match m in VarRx.Matches(s)) list.Add(m.Groups[1].Value);
+            var seen = new HashSet<string>();
+            foreach (Match m in VarRx.Matches(s))
+                if (seen.Add(m.Groups[1].Value)) list.Add(m.Groups[1].Value);
             return list;
         }
 

@@ -95,7 +95,18 @@ Dove.exe run my.postman_collection.json -r "Folder/Request" -k
 ```
 
 Runs the requests in order, prints status and test results, and exits with code 1 if a test fails (handy for CI).
-`-k` skips SSL certificate checks, `-g` loads globals and `--timeout` sets the timeout in ms.
+`-k` skips SSL certificate checks, `-g` loads globals and `--timeout` sets the timeout in ms (for the whole request). `--allow-script-requests` lets collection scripts send requests (blocked by default), `--max-response-mb` changes the response size limit (100 MB), and `--show-secrets` prints query-string values, which are masked by default because they often hold API keys.
+
+### Protection against hostile servers and collections
+
+A collection or a server you do not control should not be able to hurt you. Dove:
+
+- **asks before a script sends a request** (`pm.sendRequest`), once per host per session, and never lets a script reach cloud metadata or link-local addresses (`169.254.169.254` and similar), which on a cloud VM hand out the machine's credentials. **Settings → Script requests** can also allow or block all script requests; on the command line they are blocked unless you pass `--allow-script-requests`. A script run can send at most 20 requests;
+- **follows redirects itself:** when a server redirects to another site (or from HTTPS to HTTP), only harmless headers go along; auth, API keys and the request body stay behind;
+- **limits what it reads:** responses over 100 MB after decompression (gzip bombs included), JSON nested more than 512 levels, scripts over 256 KB or nested more than 200 levels, and URLs that grow past 32 KB through variables are refused with a clear message. The timeout covers the whole request, so a server that drips bytes cannot hold Dove;
+- **reviews a collection before importing it:** scripts that send requests, addresses written in scripts, file fields that upload local files, and the hosts that auth settings send credentials to. It also asks before replacing an environment with the same name.
+
+These defenses were tested against the hostile server in [`lab/`](lab/README.md).
 
 ### Troubleshooting log
 

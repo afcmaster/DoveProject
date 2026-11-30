@@ -77,6 +77,21 @@ namespace Dove
         }
 
         /// <summary>Strips the query string (it may hold tokens) and embedded credentials from a URL.</summary>
+        /// <summary>Keeps the query keys but hides their values: https://h/p?api_key=***&amp;page=***</summary>
+        public static string MaskQuery(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return url;
+            int q = url.IndexOf('?');
+            if (q < 0) return url;
+            var parts = url.Substring(q + 1).Split('&');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                int e = parts[i].IndexOf('=');
+                parts[i] = (e < 0 ? parts[i] : parts[i].Substring(0, e)) + "=***";
+            }
+            return url.Substring(0, q) + "?" + string.Join("&", parts);
+        }
+
         public static string SafeUrl(string url)
         {
             try

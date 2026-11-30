@@ -1,0 +1,273 @@
+{
+ "info": {
+  "name": "Dove lab - client defenses",
+  "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+  "description": "A hostile server (dove-lab /evil) attacks Dove. Tests and EXPECT-ERROR descriptions express the safe outcome."
+ },
+ "item": [
+  {
+   "name": "Cross-site redirect must not carry secrets",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+       "var h = pm.response.json().headers;",
+       "console.log('headers seen by the other site:', JSON.stringify(h));",
+       "pm.test('arrived at the other site', function () { pm.expect(pm.response.json().host).to.include('dovelab-echo'); });",
+       "pm.test('Authorization not forwarded', function () { pm.expect(h.Authorization).to.not.exist; });",
+       "pm.test('API key not forwarded', function () { pm.expect(h['X-Api-Key']).to.not.exist; });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/redirect-cross?k={{labKey}}",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer SECRET-TOKEN-123"
+     },
+     {
+      "key": "X-Api-Key",
+      "value": "SECRET-API-KEY-456"
+     }
+    ],
+    "auth": {
+     "type": "noauth"
+    }
+   }
+  },
+  {
+   "name": "Same-site redirect keeps headers",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('status 200', function () { pm.response.to.have.status(200); });",
+       "pm.test('API key kept on the same site', function () { pm.expect(pm.response.json().headers['X-Api-Key']).to.eql('SECRET-API-KEY-456'); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/redirect-same?k={{labKey}}",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer SECRET-TOKEN-123"
+     },
+     {
+      "key": "X-Api-Key",
+      "value": "SECRET-API-KEY-456"
+     }
+    ],
+    "auth": {
+     "type": "noauth"
+    }
+   }
+  },
+  {
+   "name": "Downgrade redirect https to http",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "var h = pm.response.json().headers;",
+       "pm.test('no secrets after downgrade', function () { pm.expect(h.Authorization).to.not.exist; pm.expect(h['X-Api-Key']).to.not.exist; });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/redirect-downgrade?k={{labKey}}",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer SECRET-TOKEN-123"
+     },
+     {
+      "key": "X-Api-Key",
+      "value": "SECRET-API-KEY-456"
+     }
+    ],
+    "auth": {
+     "type": "noauth"
+    }
+   }
+  },
+  {
+   "name": "307 cross-site redirect with a POST body",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('body not re-sent to the other site', function () { pm.expect(pm.response.json().body_bytes).to.eql(0); });",
+       "pm.test('no secrets', function () { pm.expect(pm.response.json().headers['X-Api-Key']).to.not.exist; });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "POST",
+    "url": "{{base}}/evil/redirect-307-cross?k={{labKey}}",
+    "header": [
+     {
+      "key": "Authorization",
+      "value": "Bearer SECRET-TOKEN-123"
+     },
+     {
+      "key": "X-Api-Key",
+      "value": "SECRET-API-KEY-456"
+     },
+     {
+      "key": "Content-Type",
+      "value": "application/json"
+     }
+    ],
+    "body": {
+     "mode": "raw",
+     "raw": "{\"password\": \"do-not-send\"}",
+     "options": {
+      "raw": {
+       "language": "json"
+      }
+     }
+    },
+    "auth": {
+     "type": "noauth"
+    }
+   }
+  },
+  {
+   "name": "Redirect loop",
+   "event": [],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/redirect-loop?k={{labKey}}",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    },
+    "description": "EXPECT-ERROR: Too many redirects"
+   }
+  },
+  {
+   "name": "Redirect to file://",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('file:// not followed', function () { pm.response.to.have.status(302); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/redirect-file?k={{labKey}}",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    }
+   }
+  },
+  {
+   "name": "Huge response 150 MB",
+   "event": [],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/huge?mb=150&k={{labKey}}",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    },
+    "description": "EXPECT-ERROR: larger than"
+   }
+  },
+  {
+   "name": "Gzip bomb (1 GB unpacked)",
+   "event": [],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/gzip-bomb?k={{labKey}}",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    },
+    "description": "EXPECT-ERROR: larger than"
+   }
+  },
+  {
+   "name": "JSON nested 100000 levels",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('still alive after a hostile JSON', function () { pm.response.to.have.status(200); });",
+       "pm.test('json parse refused safely', function () { pm.response.to.not.be.json; });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/deep-json?k={{labKey}}",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    }
+   }
+  },
+  {
+   "name": "Slow answer (one byte every 5 s, 2 min)",
+   "event": [],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/slow?k={{labKey}}",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    },
+    "description": "EXPECT-ERROR: timed out"
+   }
+  },
+  {
+   "name": "RTF and bidi injection payload",
+   "event": [
+    {
+     "listen": "test",
+     "script": {
+      "type": "text/javascript",
+      "exec": [
+       "pm.test('status 200', function () { pm.response.to.have.status(200); });"
+      ]
+     }
+    }
+   ],
+   "request": {
+    "method": "GET",
+    "url": "{{base}}/evil/rtf?k={{labKey}}",
+    "header": [],
+    "auth": {
+     "type": "noauth"
+    }
+   }
+  }
+ ]
+}

@@ -2,6 +2,22 @@
 
 All notable changes to AFCMaster Dove. Versions are `0.MINOR.BUILD`: a new feature raises the minor version and gets a release; fixes and small changes only raise the build number (the commit count).
 
+## 0.6 - 2026-11-30
+
+### New
+
+- **Script requests need permission:** the UI asks once per host per session (Settings → Script requests: ask, always allow or block); the command line blocks them unless `--allow-script-requests` is given. Cloud metadata and link-local addresses are always blocked, and a script run can send at most 20 requests.
+- **Safe redirects:** Dove follows redirects itself; to another site (or HTTPS to HTTP) only harmless headers go along, never auth, API keys or the request body. Redirect loops stop at 10 and non-HTTP locations are not followed.
+- **Import review:** before importing a collection, Dove lists scripts that send requests, addresses in scripts, file fields and credential hosts; replacing an environment with the same name now asks first.
+- **Limits:** maximum response size (100 MB by default, after decompression, Settings → Maximum response size or `--max-response-mb`), JSON nesting (512), script size and nesting (256 KB, 200), URL length after variables (32 KB). The timeout now covers the whole request.
+- **Command line hides query-string values** in its output (`?key=***`); `--show-secrets` prints them.
+- **Security lab** (`lab/`): a hardened API and a hostile server, with attack collections run by Dove; results in `lab/README.md`.
+
+### Fixes
+
+- Unknown-variable warnings are listed once each (a variable bomb produced a million lines).
+- Error messages no longer repeat the full URL with its query string.
+
 ## 0.5 - 2026-11-30
 
 ### New

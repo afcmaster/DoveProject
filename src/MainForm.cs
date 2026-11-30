@@ -524,6 +524,7 @@ namespace Dove
             var req = new ToolStripMenuItem(L.T("&Request"));
             ((ToolStripMenuItem)req.DropDownItems.Add(L.T("&Send"), null, (s, e) => SendOrCancel())).ShortcutKeys = Keys.Control | Keys.Enter;
             req.DropDownItems.Add(L.T("Copy as &cURL"), null, (s, e) => CopyCurl());
+            ((ToolStripMenuItem)req.DropDownItems.Add(L.T("&Run collection or folder..."), null, (s, e) => RunFolder())).ShortcutKeys = Keys.Control | Keys.R;
             req.DropDownItems.Add(L.T("Save &response to file..."), null, (s, e) => SaveResponse());
 
             var envs = new ToolStripMenuItem(L.T("E&nvironments"));
@@ -605,6 +606,7 @@ namespace Dove
             var miUp = m.Items.Add(L.T("Move up"), null, (s, e) => MoveItem(-1));
             var miDown = m.Items.Add(L.T("Move down"), null, (s, e) => MoveItem(1));
             var miCurl = m.Items.Add(L.T("Copy as cURL"), null, (s, e) => CopyCurl());
+            var miRun = m.Items.Add(L.T("Run folder...") + "	Ctrl+R", null, (s, e) => RunFolder());
             m.Items.Add(new ToolStripSeparator());
             var miExport = m.Items.Add(L.T("Export collection..."), null, (s, e) => ExportCollection());
             var miDel = m.Items.Add(L.T("Delete"), null, (s, e) => DeleteSelected());
@@ -616,6 +618,7 @@ namespace Dove
                 miRename.Enabled = miDel.Enabled = miExport.Enabled = any;
                 miDup.Enabled = miUp.Enabled = miDown.Enabled = any && !r.IsRoot;
                 miCurl.Enabled = any && r.IsRequest;
+                miRun.Enabled = any && r.IsFolder;
             };
             return m;
         }
@@ -795,6 +798,19 @@ namespace Dove
         {
             d.Dirty = true;
             UpdateTitle();
+        }
+
+        /// <summary>Opens the runner for the selected collection or folder (or the folder of the selected request).</summary>
+        void RunFolder()
+        {
+            var r = Selected ?? current;
+            if (r == null) { MessageBox.Show(this, L.T("Pick a collection or folder in the tree first."), "AFCMaster Dove"); return; }
+            if (r.IsRequest) r = r.Parent;
+            if (!r.AllRequests().Any()) { MessageBox.Show(this, L.T("This folder has no requests."), "AFCMaster Dove"); return; }
+            Validate();
+            using (var f = new RunnerForm(r, store, SelectedEnv(), session, options)) f.ShowDialog(this);
+            UpdateTitle();
+            if (current != null && current.IsRoot) ShowItem(current);
         }
 
         void UpdateTitle()

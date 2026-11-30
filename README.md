@@ -73,6 +73,15 @@ Instead it runs the common subset of Postman scripts:
 Any line it does not understand is listed in the **Console** tab as "not executed". Nothing is skipped silently.
 Signing scripts that use `crypto-js`, and `pm.sendRequest`, are not supported yet.
 
+### Runner
+
+Right-click a collection or folder and pick **Run folder...** (or press **Ctrl+R**) to run its requests in order, with their scripts and tests:
+
+- untick the requests you want to skip; set iterations, a delay between requests and whether to stop at the first failure;
+- each row shows status, time, size and tests, with a summary on top;
+- click a row to see its tests, console and response;
+- **Copy report** puts a plain-text summary on the clipboard, in the same format as the command line.
+
 ### Command line
 
 ```
@@ -121,6 +130,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language) to contribute a transla
 | Ctrl+S | Save all |
 | Ctrl+O | Import |
 | Ctrl+E | Edit variables |
+| Ctrl+R | Run the selected collection or folder |
 | Ctrl+L | Go to URL |
 | F2 / Del | Rename / delete in the tree |
 

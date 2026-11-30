@@ -45,6 +45,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: Dove-${{ env.DOVE_VERSION }}
+          retention-days: 14
           path: |
             dist/Dove.exe
             dist/Dove-*.zip
@@ -93,7 +94,7 @@ jobs:
             dist/Dove.exe
             dist/Dove-*.zip
           body_path: release-notes.md
-      - name: Keep only the latest build of this release
+      - name: Keep only the latest build of this release; older releases keep their notes but lose their files
         if: startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
@@ -101,10 +102,18 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           $minor = (($env:DOVE_VERSION -split '\.')[0..1]) -join '.'
+          $current = "v$($env:DOVE_VERSION)"
+          $note = "> **Downloads removed.** This version was superseded by a later release with security fixes, so its files are no longer offered. Get the [latest release](https://github.com/afcmaster/DoveProject/releases/latest)."
           $tags = gh release list --limit 200 --json tagName --jq ".[].tagName"
           foreach ($t in $tags) {
-            if ($t.StartsWith("v$minor.") -and $t -ne "v$($env:DOVE_VERSION)") {
-              gh release delete $t --yes
-              "Removed release $t (its tag is kept)"
+            if ($t -eq $current) { continue }
+            if ($t.StartsWith("v$minor.")) { gh release delete $t --yes; "Removed release $t (same version; its tag is kept)"; continue }
+            $assets = gh release view $t --json assets --jq ".assets[].name"
+            foreach ($a in $assets) { gh release delete-asset $t $a --yes; "Removed $a from $t" }
+            $body = gh release view $t --json body --jq ".body" | Out-String
+            if ($body -notmatch 'Downloads removed') {
+              $body = $body -replace '(?m)^Download .*$', $note
+              if ($body -notmatch 'Downloads removed') { $body = $note + "`n`n" + $body }
+              gh release edit $t --notes $body
             }
           }

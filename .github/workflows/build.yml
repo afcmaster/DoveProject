@@ -42,4 +42,4 @@ jobs:
 
             - Purpose: testing APIs in controlled environments. [Terms of Use](https://github.com/afcmaster/DoveProject/blob/main/TERMS.md)
             - Privacy: Dove collects nothing and sends nothing except the requests you run.
-            - Built by GitHub Actions from this repository. [Code signing policy](https://github.com/afcmaster/DoveProject/blob/main/CODE_SIGNING_POLICY.md)
+            - Code signing: this project uses the [SignPath Foundation](https://signpath.org) for code signing (application in review; this build is unsigned). Built by GitHub Actions from this repository. [Code signing policy](https://github.com/afcmaster/DoveProject/blob/main/CODE_SIGNING_POLICY.md)

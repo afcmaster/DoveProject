@@ -4,13 +4,16 @@ This page describes how AFCMaster Dove releases are built and signed.
 
 ## Signing status
 
-Signed Windows releases are planned through the [SignPath Foundation](https://signpath.org) free code signing program for open-source projects. The application has been submitted. Until it is approved, `Dove.exe` is published unsigned. This page will be updated when signing starts.
+`Dove.exe` is currently published **without a code signing certificate**, so Windows SmartScreen may warn on first run ([First run on Windows](README.md#first-run-on-windows)). Code signing is planned: a certificate costs money every year, and the project is collecting support for it ([Support the project](README.md#support-the-project)). This page will be updated when signing starts.
+
+Updates are protected in the meantime: Help → Check for updates installs only a `Dove.exe` whose size and SHA-256 hash match a manifest signed with the maintainer's offline RSA key ([SECURITY.md](SECURITY.md#updates)).
 
 ## How releases are built
 
 - Every release is built from the source code in this repository by GitHub Actions ([workflow](.github/workflows/build.yml)), using the C# compiler that ships with Windows.
 - The build runs the sample collection as a test before publishing.
-- Only binaries produced by that automated build are published on the [Releases](https://github.com/afcmaster/DoveProject/releases) page. Nothing is built or signed on a personal machine.
+- Only binaries produced by that automated build are published on the [Releases](https://github.com/afcmaster/DoveProject/releases) page. Nothing is built on a personal machine.
+- The update manifest (`dove-update.txt` and `dove-update.sig`) is signed offline by the maintainer after checking that the published `Dove.exe` is the one the build produced. The private key never goes to GitHub.
 - Each binary carries its product name (`AFCMaster Dove`) and version in its file metadata.
 - Once signing is enabled, every release will need a manual approval before it is signed.
 

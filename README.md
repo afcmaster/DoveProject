@@ -175,12 +175,12 @@ The look (cards, tabs, pills, colored JSON) and the dove mascot are drawn in cod
 
 - Plain managed .NET code: no packer, no obfuscation, and it only connects where you tell it to.
 - It does not listen on the network. The only exception is an OAuth browser sign-in with a `localhost` redirect, where Dove waits on `127.0.0.1` (the machine itself) while the sign-in window is open, so the Windows firewall prompt does not show up.
-- The exe is not code-signed yet, so SmartScreen may warn on first run (see [First run on Windows](#first-run-on-windows)). Signing through the SignPath Foundation is in progress: see the [Code signing policy](#code-signing-policy).
+- The exe is not code-signed yet, so SmartScreen may warn on first run (see [First run on Windows](#first-run-on-windows)). See the [Code signing policy](#code-signing-policy).
 
 ## Code signing policy
 
 Releases are built only by GitHub Actions from the source in this repository, and every release will need a manual approval before signing.
-Signed releases are planned through the [SignPath Foundation](https://signpath.org) free program for open-source projects. Until then, `Dove.exe` is published unsigned.
+Code signing is planned. A certificate has a yearly cost, so it depends on support for the project ([Support the project](#support-the-project)). Until then, `Dove.exe` is published unsigned; updates are still checked against the maintainer's offline signing key.
 
 - Committers and reviewers: Anderson Ferreira Carvalho ([afcmaster](https://github.com/afcmaster))
 - Approvers: Anderson Ferreira Carvalho ([afcmaster](https://github.com/afcmaster))
@@ -209,8 +209,10 @@ Found a vulnerability? Report it privately through the repository's **Security**
 Dove is free and will stay free. If it saves you time:
 
 - give it a **star** on GitHub, so more people can find it;
-- tell a colleague who works on locked-down machines;
+- tell a colleague who works on locked-down machines, or write about it (a post, a video, an answer on a forum);
 - or support its development with the **Sponsor** button at the top of this page.
+
+**Current goal: a code signing certificate.** Signed releases stop the Windows SmartScreen warning and let you confirm that a `Dove.exe` really comes from this project. A certificate costs money every year, and free programs for open-source projects ask for a project that is already widely known. Stars, mentions and sponsorships help with both.
 
 Ideas and questions are welcome in [Discussions](https://github.com/afcmaster/DoveProject/discussions).
 

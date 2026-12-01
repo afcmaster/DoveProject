@@ -12,7 +12,7 @@ One ~190 KB <code>Dove.exe</code>. No installer, no runtime to download, no acco
 Dove exists for one thing: **testing REST/HTTP APIs in controlled environments**, such as virtual machines, machines reached through a VPN, customer servers and locked-down workstations, where installing Postman or Insomnia is not possible or not permitted but running a portable tool is allowed.
 
 - Use it only against APIs you own or are authorized to test, and only where the environment's owner allows it.
-- **Dove collects nothing and sends nothing anywhere.** The only network traffic it creates is the requests you run. It has no telemetry, analytics, crash reporting, update checks or accounts.
+- **Dove collects nothing and sends nothing anywhere.** The only network traffic it creates is the requests you run. It has no telemetry, analytics, crash reporting, automatic update checks or accounts.
 - Its only output besides your requests is local: your collections in `dove-data\` and the troubleshooting log `dove.log`, both next to the exe and never sent anywhere.
 
 Read the full [Terms of Use](TERMS.md) before using Dove. They are also in the app under **Help → Terms of use**.
@@ -107,6 +107,16 @@ A collection or a server you do not control should not be able to hurt you. Dove
 - **reviews a collection before importing it:** scripts that send requests, addresses written in scripts, file fields that upload local files, and the hosts that auth settings send credentials to. It also asks before replacing an environment with the same name.
 
 These defenses were tested against the hostile server in [`lab/`](lab/README.md).
+
+### Updates
+
+Dove never checks for updates on its own. When you want to, click **Help → Check for updates**:
+
+- Dove downloads the description of the latest release from GitHub and checks its **signature**. Releases are signed offline by the maintainer with an RSA-4096 key that never goes to GitHub; Dove trusts only the public keys built into it.
+- If a newer version exists, Dove asks before downloading. The new `Dove.exe` must match the size, SHA-256 hash and version in the signed description, or nothing is installed.
+- Dove then replaces its own file (the previous one is kept as `Dove.exe.old` until the next start) and offers to restart. When its folder is read-only, the verified file is saved to your Downloads folder instead.
+
+Details: [SECURITY.md](SECURITY.md#updates).
 
 ### Troubleshooting log
 

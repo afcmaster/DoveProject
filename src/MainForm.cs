@@ -637,6 +637,7 @@ namespace Dove
             help.DropDownItems.Add(L.T("Open log (dove.log)"), null, (s, e) => { if (Log.FilePath != null && File.Exists(Log.FilePath)) Process.Start("notepad.exe", "\"" + Log.FilePath + "\""); });
             help.DropDownItems.Add(L.T("Terms of use"), null, (s, e) => TermsForm.Open(this));
             help.DropDownItems.Add(L.T("Project page"), null, (s, e) => Process.Start("https://github.com/afcmaster/DoveProject"));
+            help.DropDownItems.Add(L.T("Check for updates..."), null, (s, e) => CheckForUpdates());
             help.DropDownItems.Add(L.T("About"), null, (s, e) => MessageBox.Show(this,
                 "AFCMaster Dove " + L.Version + "\r\n" + L.T("Lightweight portable API client, compatible with Postman collections.") +
                 "\r\n\r\n" + L.T("For testing APIs in controlled environments where you are authorized to do so.") +
@@ -1502,6 +1503,96 @@ namespace Dove
             try { store.SaveAll(); }
             catch (Exception ex) { Log.Error("save failed", ex); MessageBox.Show(this, ex.Message, "AFCMaster Dove", MessageBoxButtons.OK, MessageBoxIcon.Error); }
             UpdateTitle();
+        }
+
+        bool updateBusy, restartAfterClose;
+
+        // Help > Check for updates. Only runs when the user clicks it: Dove never checks on its own.
+        void CheckForUpdates()
+        {
+            if (updateBusy) return;
+            updateBusy = true;
+            UseWaitCursor = true;
+            RunInBackground(() => Updater.Check(), r =>
+            {
+                if (r.UpToDate)
+                {
+                    MessageBox.Show(this, L.T("You have the latest version.") + "\r\n\r\nAFCMaster Dove " + r.Current, L.T("Check for updates"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return true;
+                }
+                var m = r.Latest;
+                var ask = MessageBox.Show(this,
+                    L.T("A new version is available:") + " " + m.Version + "\r\n" + L.T("You have:") + " " + r.Current +
+                    "\r\n\r\n" + L.T("The update is signed by the Dove maintainer and was verified. Download and install it now?") +
+                    "\r\n\r\n" + L.T("Yes: download and install. No: open the release page. Cancel: do nothing."),
+                    L.T("Check for updates"), MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
+                if (ask == DialogResult.No) { try { Process.Start(Updater.ReleasePage(m)); } catch { } return true; }
+                if (ask != DialogResult.Yes) return true;
+                RunInBackground(() => Updater.DownloadAndInstall(m), res =>
+                {
+                    if (res.SavedCopy != null)
+                    {
+                        MessageBox.Show(this, L.T("Dove cannot write to its own folder, so the verified new version was saved here:") + "\r\n\r\n" + res.SavedCopy +
+                            "\r\n\r\n" + L.T("Close Dove and replace Dove.exe with this file."), L.T("Check for updates"), MessageBoxButtons.OK, MessageBoxIcon.Information);
+                        try { Process.Start("explorer.exe", "/select,\"" + res.SavedCopy + "\""); } catch { }
+                        return true;
+                    }
+                    if (MessageBox.Show(this, L.T("Dove was updated to") + " " + m.Version + ".\r\n\r\n" + L.T("Restart Dove now?"),
+                        L.T("Check for updates"), MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                    {
+                        restartAfterClose = true;
+                        Close();
+                        if (!IsDisposed) restartAfterClose = false; // closing was cancelled
+                    }
+                    return true;
+                });
+                return false; // still busy: downloading
+            });
+        }
+
+        // Runs work off the UI thread; done() runs on the UI thread and returns true when the update flow is over.
+        void RunInBackground<T>(Func<T> work, Func<T, bool> done)
+        {
+            UseWaitCursor = true;
+            var t = new System.Threading.Thread(() =>
+            {
+                T result = default(T);
+                Exception error = null;
+                try { result = work(); }
+                catch (Exception ex) { error = ex; }
+                try
+                {
+                    BeginInvoke((Action)(() =>
+                    {
+                        UseWaitCursor = false;
+                        bool over = true;
+                        try
+                        {
+                            if (error != null)
+                            {
+                                if (!(error is UpdateException)) Log.Error("update", error);
+                                else Log.Warn("update: " + error.Message);
+                                MessageBox.Show(this, error.Message, L.T("Check for updates"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                            }
+                            else over = done(result);
+                        }
+                        finally { if (over) updateBusy = false; }
+                    }));
+                }
+                catch (InvalidOperationException) { } // window already closed
+            });
+            t.IsBackground = true;
+            t.Start();
+        }
+
+        protected override void OnFormClosed(FormClosedEventArgs e)
+        {
+            base.OnFormClosed(e);
+            if (restartAfterClose)
+            {
+                try { Process.Start(Updater.ExePath); }
+                catch (Exception ex) { Log.Error("restart after update", ex); }
+            }
         }
 
         void OnClosing(object sender, FormClosingEventArgs e)

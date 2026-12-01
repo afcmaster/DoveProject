@@ -30,7 +30,7 @@ Signed Windows releases are planned through the [SignPath Foundation](https://si
 
 This program will not transfer any information to other networked systems unless specifically requested by the user or the person installing or operating it.
 
-Dove only sends the HTTP requests that the user runs, to the URLs the user chooses. It has no telemetry, analytics, crash reporting, update checks or accounts, and it includes no third-party components. Details are in the [Terms of Use](TERMS.md), section 4.
+Dove only sends the HTTP requests that the user runs, to the URLs the user chooses. It has no telemetry, analytics, crash reporting, automatic update checks or accounts, and it includes no third-party components. It contacts GitHub only when the user clicks Help → Check for updates, and installs only updates signed with the maintainer's offline key ([SECURITY.md](SECURITY.md#updates)). Details are in the [Terms of Use](TERMS.md), section 4.
 
 ## Third-party components
 

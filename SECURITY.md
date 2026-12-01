@@ -59,9 +59,9 @@ Out of scope:
 
 These properties are part of the project rules ([CONTRIBUTING.md](CONTRIBUTING.md)). A change that breaks one of them is treated as a security bug.
 
-- **No data collection.** No telemetry, analytics, crash reporting, update checks or accounts. The only network traffic is the requests you run, plus the OAuth 2.0 token and authorization URLs you configured, when you use them ([Terms of Use](TERMS.md), section 4).
+- **No data collection.** No telemetry, analytics, crash reporting, automatic update checks or accounts. The only network traffic is the requests you run, plus the OAuth 2.0 token and authorization URLs you configured, when you use them, and **Help → Check for updates** when you click it ([Terms of Use](TERMS.md), section 4).
 - **No listening on the network.** The only exception is an OAuth 2.0 browser sign-in with a `localhost` redirect, where Dove waits on `127.0.0.1` while the sign-in window is open. The `state` value is checked.
-- **No external dependencies.** One executable that uses only the .NET Framework that ships with Windows. Nothing is downloaded at run time, and no third-party library is bundled.
+- **No external dependencies.** One executable that uses only the .NET Framework that ships with Windows. Nothing is downloaded at run time (except a new `Dove.exe`, when you ask for an update), and no third-party library is bundled.
 - **No code execution from collections.** Dove has no JavaScript engine. It recognizes a fixed set of common `pm.*` statements and ignores everything else (listing it in the Console). A collection cannot run programs or arbitrary code on your machine. A collection script can, however, send HTTP requests with `pm.sendRequest` (as in Postman), and every such request appears in the Console and in `dove.log`.
 - **TLS certificate checks are on by default.** Turning them off is a visible setting, and every certificate problem skipped while it is off is recorded in `dove.log`.
 - **Secrets stay out of the log.** `dove.log` never contains header values, tokens, query strings or bodies.
@@ -70,6 +70,17 @@ These properties are part of the project rules ([CONTRIBUTING.md](CONTRIBUTING.m
 - **Collection scripts need permission to send requests.** The UI asks once per host; the command line blocks them unless `--allow-script-requests` is given. Cloud metadata and link-local addresses are always blocked, and a script run can send at most 20 requests.
 - **Imports are reviewed.** Before importing, Dove lists scripts that send requests, file fields and credential hosts, and asks before replacing an environment.
 - **Builds come from the repository.** Every release is built and tested by GitHub Actions from the public source code ([Code signing policy](CODE_SIGNING_POLICY.md)).
+
+## Updates
+
+Dove checks for updates only when the user clicks **Help → Check for updates**. It never checks on its own and never installs without asking.
+
+- Every release carries `dove-update.txt` (product, version, file name, size and SHA-256 of `Dove.exe`) and `dove-update.sig` (RSA-4096 signature, SHA-256, PKCS#1 v1.5, with the id of the key).
+- The signature is made **offline** on the maintainer's machine ([`tools/sign-update.ps1`](tools/sign-update.ps1)). The private key never goes to GitHub, so a compromised GitHub account, release, workflow or download server cannot produce an update that Dove accepts.
+- Dove trusts only the public keys compiled into it: key 1 signs releases; key 2 is a spare kept offline, to replace key 1 if it is ever lost or exposed. A new key can only be introduced by an update signed with a key Dove already trusts.
+- Before installing, Dove checks the signature, that the version is newer than its own (no downgrades), and that the downloaded file has exactly the signed size, SHA-256 hash and version. It downloads only over HTTPS, always validates the server certificate (even when certificate checks are turned off for your own requests) and refuses files larger than expected.
+- Dove replaces its own file by renaming the running exe to `Dove.exe.old` and moving the verified file into place; if that fails, the old file is put back. `Dove.exe.old` is removed on the next start.
+- The log records the check and the result (versions, size, hash), never anything else.
 
 ## Security lab
 

@@ -25,6 +25,8 @@ Useful settings
 - Auth tab > OAuth 2.0 > Get new access token.
 - Settings > Verify SSL certificate: turn off only for test servers with self-signed certificates.
 - Settings > Language: English (default) or Portuguese.
+- Help > Check for updates: only when you click it. Dove installs only
+  updates signed by the maintainer, and asks first.
 
 Something blocked on this machine?
 Open dove.log (Help > Open log). It shows the Windows/.NET details and the

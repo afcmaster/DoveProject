@@ -41,7 +41,7 @@ Dove **does not collect, send or share any information with anyone or anywhere**
 
 - no telemetry, analytics or usage statistics;
 - no crash reporting;
-- no update checks;
+- no automatic update checks: Dove never looks for updates on its own;
 - no accounts, sign-in or cloud sync;
 - no advertising.
 
@@ -54,6 +54,8 @@ Two features reach other addresses, always ones **you** configured and only when
 - **Collection scripts:** a script that uses `pm.sendRequest` sends a request to the address written in that script, as in Postman, when you run the request that holds it. Review the scripts of collections from sources you do not trust before running them; the Console lists every request a script sends.
 
 **Help → Project page** opens the project's web page in your browser, and only when you click it.
+
+**Help → Check for updates** contacts GitHub (`github.com` and the GitHub servers it redirects to) only when you click it, to download the signed description of the latest release. Like any download, that request carries your IP address and Dove's name and version (`AFCMasterDove/<version>`), and nothing else: no identifier, no data about you, your machine or your collections. If you then choose to install, Dove downloads `Dove.exe` from the same release, checks it against the maintainer's signature and replaces its own file. GitHub's own terms and privacy statement apply to these downloads.
 
 ## 5. Local files
 

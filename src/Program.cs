@@ -35,6 +35,7 @@ namespace Dove
 
             try { using (var g = System.Drawing.Graphics.FromHwnd(IntPtr.Zero)) L.Scale = Math.Max(1f, g.DpiX / 96f); } catch { }
             try { Log.Environment0(Store.DefaultDir()); } catch (Exception ex) { Log.Error("environment check", ex); }
+            Updater.CleanUp();
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);

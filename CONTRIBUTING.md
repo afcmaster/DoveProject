@@ -39,8 +39,7 @@ Every test must pass (exit code 0). CI runs the same check on every push.
 1. Copy `languages/pt-BR.lang` to `languages/<code>.lang`, using a language tag such as `es`, `fr` or `zh-CN`.
 2. Set `@code` and `@name` (the name as people write it in that language, for example `Español`).
 3. Replace the text after ` = ` on each line with your translation. Keep the English text on the left exactly as it is.
-4. Escapes: `
-` newline, `	` tab, `\` backslash. A space at the very start or end of a text is written as `\s`.
+4. Escapes: `\n` newline, `\t` tab, `\\` backslash. A space at the very start or end of a text is written as `\s`.
 5. Test it: put the file in a `languages` folder next to `Dove.exe`, pick it in **Settings → Language** and restart Dove.
 6. Run `tools/check-languages.ps1` to list texts your pack is still missing, then open a pull request.
 

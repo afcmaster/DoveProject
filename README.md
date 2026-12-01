@@ -5,7 +5,7 @@
 <p align="center"><b>A tiny, portable API client for Windows that opens Postman collections.</b><br>
 One ~190 KB <code>Dove.exe</code>. No installer, no runtime to download, no account, no cloud.</p>
 
-![Dove](docs/screenshot.png)
+![Dove: pick a request, send it, check the tests and run the whole collection](docs/demo.gif)
 
 ## Purpose
 
@@ -193,6 +193,16 @@ Postman and Insomnia are trademarks of their respective owners. Dove is an indep
 ## Security
 
 Found a vulnerability? Report it privately through the repository's **Security** tab (**Report a vulnerability**), not in a public issue. The [Security Policy](SECURITY.md) explains supported versions, response times, advisories, how Dove is designed and our recommendations for corporate use (verifying the download, protecting secrets, allow-listing).
+
+## Support the project
+
+Dove is free and will stay free. If it saves you time:
+
+- give it a **star** on GitHub, so more people can find it;
+- tell a colleague who works on locked-down machines;
+- or support its development with the **Sponsor** button at the top of this page.
+
+Ideas and questions are welcome in [Discussions](https://github.com/afcmaster/DoveProject/discussions).
 
 ## Contributing
 

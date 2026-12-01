@@ -11,11 +11,12 @@
 #       a .xml file is read as is (the spare key, kept offline). Needs Windows PowerShell 5.1 and the gh CLI.
 param(
   [Parameter(Mandatory = $true)][string]$Tag,
-  [string]$Key = "$PSScriptRoot\..\..\Dove-privado\update-key-1.dpapi",
+  [string]$Key,
   [string]$KeyId = "1",
   [switch]$NoUpload
 )
 $ErrorActionPreference = 'Stop'
+if (-not $Key) { $Key = Join-Path $PSScriptRoot '..\..\Dove-privado\update-key-1.dpapi' }
 if ($PSVersionTable.PSEdition -ne 'Desktop') { throw "Run this with Windows PowerShell 5.1 (powershell.exe): it loads Dove.exe, a .NET Framework program." }
 Add-Type -AssemblyName System.Security
 $repo = 'afcmaster/DoveProject'

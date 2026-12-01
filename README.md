@@ -3,7 +3,7 @@
 <h1 align="center">AFCMaster Dove</h1>
 
 <p align="center"><b>A tiny, portable API client for Windows that opens Postman collections.</b><br>
-One ~190 KB <code>Dove.exe</code>. No installer, no runtime to download, no account, no cloud.</p>
+One ~320 KB <code>Dove.exe</code>. No installer, no runtime to download, no account, no cloud.</p>
 
 ![Dove: pick a request, send it, check the tests and run the whole collection](docs/demo.gif)
 
@@ -24,7 +24,7 @@ On a locked-down VM, a customer's server or a fresh test machine, you often just
 
 | | Dove |
 |---|---|
-| Size | ~190 KB, a single file |
+| Size | ~320 KB, a single file |
 | Install | none: copy and run |
 | Dependencies | only what ships with Windows (the built-in .NET Framework 4.x) |
 | Runs on | Windows 8, 10, 11 and Windows Server 2012 or newer; x64, x86 and ARM64 |

@@ -12,6 +12,10 @@ All notable changes to AFCMaster Dove. Versions are `0.MINOR.BUILD`: a new featu
 - **First-start notice** (once, in the interface language): Dove is free, with no registration; get it only from the official Releases page or the project's official contributors, and if you are not sure where a copy came from, delete it and download it again.
 - Terms of use, README and SECURITY.md describe the new check: it contacts GitHub only when you click it and sends nothing but a standard download request.
 
+### Changed
+
+- **Welcome screen:** shows the app icon (the white dove on the blue circle), the same one as the window and `Dove.exe`. While nothing is open it takes the whole right side, so the logo, text, button and privacy note fit even in a small window; the response panel comes back when you pick an item.
+
 ## 0.6 - 2026-11-30
 
 ### New

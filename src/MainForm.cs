@@ -47,6 +47,7 @@ namespace Dove
         TextBox respHeaders, consoleBox;
         ListView testsList;
         SplitContainer mainSplit, rightSplit, paramsSplit;
+        int savedTop; // request/response split kept while the welcome screen hides the response card
 
         ItemRef current;
         bool loading;
@@ -325,7 +326,8 @@ namespace Dove
                 try
                 {
                     mainSplit.SplitterDistance = Math.Min(Math.Max(L.S(200), ConfigInt("leftWidth", L.S(300))), Math.Max(L.S(200), Width / 2));
-                    rightSplit.SplitterDistance = Math.Max(L.S(150), Math.Min(rightSplit.Height - L.S(150), ConfigInt("topHeight", rightSplit.Height * 48 / 100)));
+                    int top = Math.Max(L.S(150), Math.Min(rightSplit.Height - L.S(150), ConfigInt("topHeight", rightSplit.Height * 48 / 100)));
+                    if (rightSplit.Panel2Collapsed) savedTop = top; else rightSplit.SplitterDistance = top;
                 }
                 catch { }
                 // reopen the last request
@@ -355,32 +357,50 @@ namespace Dove
                 ActiveLinkColor = Theme.AccentDark,
                 LinkBehavior = LinkBehavior.HoverUnderline,
                 Font = Theme.Small,
+                TextAlign = ContentAlignment.TopCenter,
                 BackColor = Theme.Card
             };
             note.LinkArea = new LinkArea(privacy.Length + 2, terms.Length);
             note.LinkClicked += (s, e) => TermsForm.Open(this);
             p.Controls.Add(note);
-            p.Resize += (s, e) =>
+            string title = L.T("Welcome to Dove");
+            string hint = L.T("Import a Postman collection or environment (or drop the file on the window) and pick a request on the left.");
+            var titleFont = new Font("Segoe UI Semibold", 14f);
+            // One centered column: logo, title, hint, button, note. The logo shrinks (or hides) first when space is short.
+            int logo = 0, top = 0, titleH = 0, hintH = 0;
+            Action layout = () =>
             {
+                int w = Math.Max(L.S(100), p.Width - L.S(40));
+                note.MaximumSize = new Size(w, 0); // wraps instead of being cut on a narrow window
+                titleH = TextRenderer.MeasureText(title, titleFont).Height;
+                hintH = TextRenderer.MeasureText(hint, Theme.UiFont, new Size(w, 0), TextFormatFlags.WordBreak).Height;
+                int rest = titleH + L.S(6) + hintH + L.S(18) + btn.Height + L.S(12) + note.Height;
+                int room = p.Height - L.S(24) - rest - L.S(16);
+                logo = Math.Min(L.S(140), room);
+                if (logo < L.S(48)) logo = 0;
+                int total = rest + (logo > 0 ? logo + L.S(16) : 0);
+                top = Math.Max(L.S(12), (p.Height - total) / 2);
+                int y = top + (logo > 0 ? logo + L.S(16) : 0) + titleH + L.S(6) + hintH + L.S(18);
                 btn.Left = (p.Width - btn.Width) / 2;
-                btn.Top = p.Height / 2 + L.S(70);
-                note.Left = (p.Width - note.Width) / 2;
-                note.Top = btn.Bottom + L.S(14);
-                p.Invalidate();
+                btn.Top = y;
+                note.Left = Math.Max(L.S(8), (p.Width - note.Width) / 2);
+                note.Top = btn.Bottom + L.S(12);
             };
+            p.Resize += (s, e) => { layout(); p.Invalidate(); };
             p.Paint += (s, e) =>
             {
                 var g = e.Graphics;
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                int size = L.S(150);
-                var rc = new RectangleF((p.Width - size) / 2f, p.Height / 2f - size + L.S(6), size, size * 0.8f);
-                using (var b = new SolidBrush(Theme.AccentSoft)) g.FillEllipse(b, rc.X - L.S(10), rc.Y - L.S(14), size + L.S(20), size + L.S(4));
-                Art.DrawDove(g, rc, Color.White, Theme.Mix(Theme.Accent, Color.White, 0.35f));
-                var t1 = new Rectangle(0, p.Height / 2 + L.S(8), p.Width, L.S(28));
-                TextRenderer.DrawText(g, L.T("Welcome to Dove"), new Font("Segoe UI Semibold", 14f), t1, Theme.Text, TextFormatFlags.HorizontalCenter);
-                var t2 = new Rectangle(L.S(20), t1.Bottom + L.S(4), p.Width - L.S(40), L.S(40));
-                TextRenderer.DrawText(g, L.T("Import a Postman collection or environment (or drop the file on the window) and pick a request on the left."),
-                    Theme.UiFont, t2, Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
+                int y = top;
+                // The app icon itself, so the welcome screen, the window and Dove.exe show the same dove.
+                if (logo > 0)
+                {
+                    Art.DrawLogo(g, new RectangleF((p.Width - logo) / 2f, y, logo, logo));
+                    y += logo + L.S(16);
+                }
+                TextRenderer.DrawText(g, title, titleFont, new Rectangle(0, y, p.Width, titleH), Theme.Text, TextFormatFlags.HorizontalCenter);
+                y += titleH + L.S(6);
+                TextRenderer.DrawText(g, hint, Theme.UiFont, new Rectangle(L.S(20), y, p.Width - L.S(40), hintH), Theme.Muted, TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
             };
             return p;
         }
@@ -900,6 +920,12 @@ namespace Dove
             crumb.Visible = false;
             emptyView.Visible = true;
             emptyView.BringToFront();
+            // The welcome screen gets the whole right side: there is no response to show yet.
+            if (!rightSplit.Panel2Collapsed)
+            {
+                savedTop = rightSplit.SplitterDistance;
+                rightSplit.Panel2Collapsed = true;
+            }
             loading = false;
         }
 
@@ -914,6 +940,11 @@ namespace Dove
             {
                 crumb.Text = Crumb(r);
                 emptyView.Visible = false;
+                if (rightSplit.Panel2Collapsed)
+                {
+                    rightSplit.Panel2Collapsed = false;
+                    if (savedTop > 0) try { rightSplit.SplitterDistance = Math.Max(L.S(150), Math.Min(rightSplit.Height - L.S(150), savedTop)); } catch { }
+                }
                 crumb.Visible = true;
                 urlPanel.Visible = r.IsRequest;
                 reqTabsHost.Visible = true;
@@ -1629,7 +1660,7 @@ namespace Dove
             }
             store.Config["max"] = WindowState == FormWindowState.Maximized;
             store.Config["leftWidth"] = new JNum(mainSplit.SplitterDistance.ToString());
-            store.Config["topHeight"] = new JNum(rightSplit.SplitterDistance.ToString());
+            store.Config["topHeight"] = new JNum((rightSplit.Panel2Collapsed && savedTop > 0 ? savedTop : rightSplit.SplitterDistance).ToString());
             store.SaveConfig();
         }
 

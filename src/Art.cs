@@ -120,14 +120,20 @@ namespace Dove
         {
             var bmp = new Bitmap(size, size);
             using (var g = Graphics.FromImage(bmp))
-            {
-                g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var b = new LinearGradientBrush(new Rectangle(0, 0, size, size), Theme.Accent, Theme.AccentDark, 60f))
-                    g.FillEllipse(b, 0, 0, size - 1, size - 1);
-                float m = size * 0.14f;
-                DrawDove(g, new RectangleF(m, m * 1.15f, size - 2 * m, size - 2 * m), Color.White, Color.Empty);
-            }
+                DrawLogo(g, new RectangleF(0, 0, size - 1, size - 1));
             return bmp;
+        }
+
+        /// <summary>The app icon drawn at any size: blue circle with the white dove (also the welcome screen).</summary>
+        public static void DrawLogo(Graphics g, RectangleF r)
+        {
+            var st = g.Save();
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var b = new LinearGradientBrush(new RectangleF(r.X, r.Y, r.Width + 1, r.Height + 1), Theme.Accent, Theme.AccentDark, 60f))
+                g.FillEllipse(b, r);
+            float m = r.Width * 0.14f;
+            DrawDove(g, new RectangleF(r.X + m, r.Y + m * 1.15f, r.Width - 2 * m, r.Height - 2 * m), Color.White, Color.Empty);
+            g.Restore(st);
         }
 
         /// <summary>Standalone mascot (transparent background) for the welcome screen.</summary>

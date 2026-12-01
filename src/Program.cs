@@ -21,7 +21,13 @@ namespace Dove
             {
                 string cfg = Path.Combine(Store.DefaultDir(), "config.json");
                 var c = File.Exists(cfg) ? Json.Parse(File.ReadAllText(cfg, Encoding.UTF8)) as JObj : null;
-                L.Load(c == null ? null : c.Str("lang"));
+                string lang = c == null ? null : c.Str("lang");
+                if (string.IsNullOrEmpty(lang))
+                {
+                    lang = L.SystemCode();
+                    Log.Info("language: none chosen, Windows display language " + System.Globalization.CultureInfo.CurrentUICulture.Name + " -> " + (lang ?? "en"));
+                }
+                L.Load(lang);
             }
             catch (Exception ex) { Log.Error("language setup", ex); }
             if (args.Length > 0 && (args[0] == "run" || args[0] == "--help" || args[0] == "-h" || args[0] == "/?"))

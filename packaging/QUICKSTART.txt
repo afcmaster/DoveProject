@@ -24,7 +24,8 @@ Useful settings
 - Settings > Client certificates (mTLS): certificates per host (PFX, PEM or Windows store).
 - Auth tab > OAuth 2.0 > Get new access token.
 - Settings > Verify SSL certificate: turn off only for test servers with self-signed certificates.
-- Settings > Language: English (default) or Portuguese.
+- Settings > Language: English or Portuguese. Until you choose, Dove follows
+  the Windows language.
 - Help > Check for updates: only when you click it. Dove installs only
   updates signed by the maintainer, and asks first.
 
@@ -37,5 +38,9 @@ Purpose and privacy
 Dove is for testing APIs in controlled environments where you are authorized
 to do so. It collects nothing and sends nothing except the requests you run.
 See TERMS.md.
+
+Dove is free, with no registration. Get it only from the official page
+(below) or from the project's official contributors. Not sure where this
+copy came from? Delete it and download it again, free, from that page.
 
 Project page: https://github.com/afcmaster/DoveProject

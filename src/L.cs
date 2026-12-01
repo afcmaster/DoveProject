@@ -112,6 +112,28 @@ namespace Dove
         }
 
         /// <summary>Activates a pack by code ("en" or empty = built-in English).</summary>
+        // The pack that matches the Windows display language (exact tag first, then the same language from
+        // another country, e.g. pt-PT -> pt-BR), or null for English. Used until the user picks a language.
+        public static string SystemCode()
+        {
+            try
+            {
+                var ui = System.Globalization.CultureInfo.CurrentUICulture;
+                string tag = ui.Name, two = ui.TwoLetterISOLanguageName;
+                if (string.IsNullOrEmpty(tag) || two == "en" || two == "iv") return null;
+                var packs = Available();
+                foreach (var p in packs) if (p.Code.Equals(tag, StringComparison.OrdinalIgnoreCase)) return p.Code;
+                foreach (var p in packs)
+                {
+                    string c = p.Code;
+                    int dash = c.IndexOf('-');
+                    if ((dash > 0 ? c.Substring(0, dash) : c).Equals(two, StringComparison.OrdinalIgnoreCase)) return c;
+                }
+            }
+            catch { }
+            return null;
+        }
+
         public static void Load(string code)
         {
             map = null;

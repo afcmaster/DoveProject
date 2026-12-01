@@ -8,6 +8,8 @@ All notable changes to AFCMaster Dove. Versions are `0.MINOR.BUILD`: a new featu
 
 - **Help → Check for updates:** runs only when you click it; Dove never checks on its own. If a newer release exists, Dove asks, downloads it, verifies it and replaces its own `Dove.exe` (the previous file is kept as `Dove.exe.old` until the next start), then offers to restart. When its folder is read-only, the verified file is saved to your Downloads folder instead.
 - **Signed updates:** each release carries `dove-update.txt` (version, size, SHA-256) signed offline by the maintainer with an RSA-4096 key that never goes to GitHub (`tools/sign-update.ps1`). Dove accepts an update only when the signature matches one of the public keys built into it, the version is newer and the downloaded file has exactly the signed size, hash and version. A spare key, kept offline, can replace the main key if needed.
+- **Starts in the Windows language** when Dove has a pack for it (any Portuguese opens in pt-BR), in English otherwise. A language picked in Settings → Language always wins.
+- **First-start notice** (once, in English and Portuguese): Dove is free, with no registration; get it only from the official Releases page, and if you are not sure where a copy came from, delete it and download it again.
 - Terms of use, README and SECURITY.md describe the new check: it contacts GitHub only when you click it and sends nothing but a standard download request.
 
 ## 0.6 - 2026-11-30

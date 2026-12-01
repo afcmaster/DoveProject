@@ -34,7 +34,7 @@ On a locked-down VM, a customer's server or a fresh test machine, you often just
 ## Getting started
 
 1. Download `Dove-<version>.zip` (Dove.exe plus a quick start guide) or `Dove.exe` alone from [Releases](https://github.com/afcmaster/DoveProject/releases). With the zip, right-click it > Properties > **Unblock** before extracting, so Windows does not ask about Dove.exe later.
-2. Run it. If Windows warns that the file came from the internet, see [First run on Windows](#first-run-on-windows).
+2. Run it. On the first start Dove reminds you that it is free and should come only from this page; if you are not sure where a copy came from, delete it and download it again here. If Windows warns that the file came from the internet, see [First run on Windows](#first-run-on-windows).
 3. **File → Import** (Ctrl+O), or drop the collection and environment `.json` files on the window.
 4. Pick a request on the left and click **Send** (Ctrl+Enter).
 
@@ -130,9 +130,9 @@ Header values, tokens, query strings and bodies are never written to the log. **
 
 ### Languages
 
-The interface is in English by default. Other languages come as small plain-text language packs:
+Dove starts in the Windows display language when it has a pack for it (any Portuguese, for example, opens in `pt-BR`), and in English otherwise. Other languages come as small plain-text language packs:
 
-- **Settings → Language** lists English and every pack Dove finds. The change applies the next time Dove starts.
+- **Settings → Language** lists English and every pack Dove finds. Your choice replaces the Windows language and applies the next time Dove starts.
 - Brazilian Portuguese (`pt-BR`) is built into the exe.
 - To add a language, drop a `.lang` file into a `languages` folder next to `Dove.exe`. **Settings → Language → Open languages folder** opens it. A file there also replaces a built-in pack with the same code.
 

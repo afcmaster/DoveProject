@@ -4,6 +4,10 @@ AFCMaster Dove is a small open-source tool that people may run inside companies,
 
 Dove is provided under the [MIT License](LICENSE) and the [Terms of Use](TERMS.md), without warranty. Read section 7 of the terms ("Disclaimer and limitation of liability") before using it in production or corporate settings.
 
+## Get Dove only from the official page
+
+Dove is free: no payment, no registration, no account. Get it only from the [Releases](https://github.com/afcmaster/DoveProject/releases) page of this repository, or from the project's official contributors. If you are not sure where a copy came from, delete it and download it again from that page. Dove shows this notice once, on its first start.
+
 ## Supported versions
 
 Security fixes are made in the latest release only. Older releases do not receive fixes: update to the latest version on the [Releases](https://github.com/afcmaster/DoveProject/releases) page.

@@ -91,6 +91,7 @@ namespace Dove
             DragDrop += (s, e) => ImportFiles((string[])e.Data.GetData(DataFormats.FileDrop));
             Shown += (s, e) =>
             {
+                ShowOfficialSourceNotice();
                 if (store.LoadErrors.Count > 0) MessageBox.Show(this, string.Join("\n", store.LoadErrors.ToArray()), L.T("Files not loaded"), MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 var files = args.Where(File.Exists).ToArray();
                 if (files.Length > 0) ImportFiles(files);
@@ -617,7 +618,7 @@ namespace Dove
                 var it = new ToolStripMenuItem(pk.Value) { Checked = code.Equals(L.Code, StringComparison.OrdinalIgnoreCase) };
                 it.Click += (s, e) =>
                 {
-                    if (code == "en") store.Config.Remove("lang"); else store.Config["lang"] = code;
+                    store.Config["lang"] = code; // saved even for English, so the Windows language no longer applies
                     store.SaveConfig();
                     foreach (ToolStripItem x in lang.DropDownItems) { var mi = x as ToolStripMenuItem; if (mi != null) mi.Checked = mi == it; }
                     MessageBox.Show(this, L.T("The language changes the next time Dove starts."), "AFCMaster Dove");
@@ -1503,6 +1504,21 @@ namespace Dove
             try { store.SaveAll(); }
             catch (Exception ex) { Log.Error("save failed", ex); MessageBox.Show(this, ex.Message, "AFCMaster Dove", MessageBoxButtons.OK, MessageBoxIcon.Error); }
             UpdateTitle();
+        }
+
+        // Shown once, on the first start: where to get Dove safely. Dove is free and has no registration,
+        // so a copy from anywhere else is never needed.
+        void ShowOfficialSourceNotice()
+        {
+            if (store.Config["officialSourceNotice"] is bool) return;
+            store.Config["officialSourceNotice"] = true;
+            store.SaveConfig();
+            // Always in English and Portuguese, whatever the interface language.
+            MessageBox.Show(this,
+                "Dove is free, with no registration. Get it only from the official page. Not sure where this copy came from? Delete it and download it again.\r\n\r\n" +
+                "O Dove é gratuito e sem cadastro. Baixe só pela página oficial. Na dúvida sobre a origem desta cópia, apague e baixe de novo.\r\n\r\n" +
+                "https://github.com/afcmaster/DoveProject/releases",
+                "AFCMaster Dove", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         bool updateBusy, restartAfterClose;

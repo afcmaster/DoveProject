@@ -1,5 +1,5 @@
-# Generates srcdove.ico from Art.Logo (the same drawing used in the window).
-# Usage (Windows PowerShell 5.1): powershell -ExecutionPolicy Bypass -File toolsmake-icon.ps1
+# Generates src\dove.ico from Art.Logo (the same drawing used in the window).
+# Usage (Windows PowerShell 5.1): powershell -ExecutionPolicy Bypass -File tools\make-icon.ps1
 param([string]$Exe = "$PSScriptRoot\..\dist\Dove.exe", [string]$Out = "$PSScriptRoot\..\src\dove.ico")
 Add-Type -AssemblyName System.Drawing, System.Windows.Forms
 $asm = [Reflection.Assembly]::LoadFrom((Resolve-Path $Exe))

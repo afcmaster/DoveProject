@@ -1513,12 +1513,14 @@ namespace Dove
             if (store.Config["officialSourceNotice"] is bool) return;
             store.Config["officialSourceNotice"] = true;
             store.SaveConfig();
-            // Always in English and Portuguese, whatever the interface language.
+            // In the interface language, which follows Windows until the user picks one.
             MessageBox.Show(this,
-                "Dove is free, with no registration. Get it only from the official page. Not sure where this copy came from? Delete it and download it again.\r\n\r\n" +
-                "O Dove é gratuito e sem cadastro. Baixe só pela página oficial. Na dúvida sobre a origem desta cópia, apague e baixe de novo.\r\n\r\n" +
-                "https://github.com/afcmaster/DoveProject/releases",
-                "AFCMaster Dove", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                L.T("AFCMaster Dove is free: no payment, no registration, no account.") + "\r\n\r\n" +
+                L.T("Get it only from the official project page or from the project's official contributors:") + "\r\n" +
+                "https://github.com/afcmaster/DoveProject/releases\r\n\r\n" +
+                L.T("If you are not sure where this copy came from, delete it and download it again, free, from the official page.") + "\r\n\r\n" +
+                L.T("This message appears only once. The official page is always in Help → Project page."),
+                L.T("Get Dove from the official page"), MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         bool updateBusy, restartAfterClose;

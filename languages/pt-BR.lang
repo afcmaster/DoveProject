@@ -357,3 +357,10 @@ The downloaded file does not match the signed update. Dove did not install anyth
 The downloaded file reports a different version. Dove did not install anything. = O arquivo baixado informa outra versão. O Dove não instalou nada.
 The update file is larger than expected. Dove did not install anything. = O arquivo da atualização é maior que o esperado. O Dove não instalou nada.
 The update server redirected to an address that is not HTTPS. = O servidor de atualização redirecionou para um endereço que não é HTTPS.
+
+# First start: official source notice
+Get Dove from the official page = Baixe o Dove pela página oficial
+AFCMaster Dove is free: no payment, no registration, no account. = O AFCMaster Dove é gratuito: sem pagamento, sem cadastro, sem conta.
+Get it only from the official project page or from the project's official contributors: = Obtenha-o só pela página oficial do projeto ou pelos contribuidores oficiais do projeto:
+If you are not sure where this copy came from, delete it and download it again, free, from the official page. = Se não tiver certeza de onde veio esta cópia, apague-a e baixe de novo, de graça, pela página oficial.
+This message appears only once. The official page is always in Help → Project page. = Esta mensagem aparece só uma vez. A página oficial fica sempre em Ajuda → Página do projeto.

@@ -42,7 +42,11 @@ namespace Dove
         Panel bodyHost, pRaw, pUrlenc, pForm, pFile, pGql, pNone;
         Pills respStatus;
         TabControl respTabs;
-        TabPage tpTests;
+        TabPage tpTests, tpExamples;
+        ListView exList;
+        bool exFilling; // true while the list is refilled, so selecting by code does not show an example
+        ItemRef lastResultItem;
+        ToolStripMenuItem miSaveExample;
         RichTextBox respBody;
         TextBox respHeaders, consoleBox;
         ListView testsList;
@@ -287,6 +291,32 @@ namespace Dove
             tpInfo.Controls.Add(Caption(L.T("DESCRIPTION")));
             tpInfo.Controls.Add(nameHolder);
             tpInfo.Controls.Add(Caption(L.T("NAME")));
+
+            tpExamples = new TabPage(L.T("Examples"));
+            exList = new ListView { Dock = DockStyle.Fill, View = View.Details, FullRowSelect = true, MultiSelect = false, HideSelection = false, BorderStyle = BorderStyle.None, HeaderStyle = ColumnHeaderStyle.Nonclickable, Font = Theme.UiFont };
+            exList.Columns.Add(L.T("Name"), L.S(320));
+            exList.Columns.Add(L.T("Code"), L.S(80));
+            exList.Columns.Add(L.T("Size"), L.S(100));
+            var exMenu = new ContextMenuStrip();
+            exMenu.Items.Add(L.T("Rename..."), null, (s, e) => RenameExample());
+            exMenu.Items.Add(L.T("Delete"), null, (s, e) => DeleteExample());
+            exList.ContextMenuStrip = exMenu;
+            exList.SelectedIndexChanged += (s, e) => { if (!exFilling) ShowExample(); };
+            exList.KeyDown += (s, e) => { if (e.KeyCode == Keys.Delete) { DeleteExample(); e.Handled = true; } else if (e.KeyCode == Keys.F2) { RenameExample(); e.Handled = true; } };
+            var exBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = L.S(36), Padding = new Padding(L.S(4), L.S(4), 0, 0) };
+            var exRename = new Button { Text = L.T("Rename..."), AutoSize = true };
+            exRename.Click += (s, e) => RenameExample();
+            var exDelete = new Button { Text = L.T("Delete"), AutoSize = true };
+            exDelete.Click += (s, e) => DeleteExample();
+            exBar.Controls.Add(exRename);
+            exBar.Controls.Add(exDelete);
+            // The list fills the tab; the selected example opens in the response card below, which has room for it.
+            var exHint = new Label { AutoSize = true, ForeColor = Theme.Muted, Font = Theme.Small, Text = L.T("Select an example to see it in the response panel below."), Margin = new Padding(L.S(10), L.S(8), 0, 0) };
+            exBar.Controls.Add(exHint);
+            // The name column takes the width left by the others, so there is no horizontal scroll bar.
+            exList.Resize += (s, e) => { int w = exList.ClientSize.Width - exList.Columns[1].Width - exList.Columns[2].Width; if (w > L.S(80)) exList.Columns[0].Width = w; };
+            tpExamples.Controls.Add(exList);
+            tpExamples.Controls.Add(exBar);
 
             emptyView = BuildEmptyView();
             reqCard.Controls.Add(reqTabsHost);
@@ -578,6 +608,9 @@ namespace Dove
             req.DropDownItems.Add(L.T("Copy as &cURL"), null, (s, e) => CopyCurl());
             ((ToolStripMenuItem)req.DropDownItems.Add(L.T("&Run collection or folder..."), null, (s, e) => RunFolder())).ShortcutKeys = Keys.Control | Keys.R;
             req.DropDownItems.Add(L.T("Save &response to file..."), null, (s, e) => SaveResponse());
+            miSaveExample = (ToolStripMenuItem)req.DropDownItems.Add(L.T("Save response as e&xample..."), null, (s, e) => SaveExample());
+            miSaveExample.ShortcutKeys = Keys.Control | Keys.Shift | Keys.E;
+            miSaveExample.Enabled = false;
 
             var envs = new ToolStripMenuItem(L.T("E&nvironments"));
             ((ToolStripMenuItem)envs.DropDownItems.Add(L.T("&Edit variables..."), null, (s, e) => EditVars())).ShortcutKeys = Keys.Control | Keys.E;
@@ -950,7 +983,7 @@ namespace Dove
                 reqTabsHost.Visible = true;
                 reqTabsHost.BringToFront();
                 var want = new List<TabPage>();
-                if (r.IsRequest) want.AddRange(new[] { tpParams, tpAuth, tpHeaders, tpBody, tpScripts, tpInfo });
+                if (r.IsRequest) want.AddRange(new[] { tpParams, tpAuth, tpHeaders, tpBody, tpScripts, tpInfo, tpExamples });
                 else if (r.IsRoot) want.AddRange(new[] { tpAuth, tpVars, tpScripts, tpInfo });
                 else want.AddRange(new[] { tpAuth, tpScripts, tpInfo });
                 var selectedBefore = reqTabs.SelectedTab;
@@ -970,6 +1003,7 @@ namespace Dove
                     headersGrid.Bind(Pm.Headers(req));
                     BindBody();
                     descBox.Text = (Json.AsString(req["description"]) ?? "").Replace("\n", "\r\n");
+                    RefreshExamples(-1);
                 }
                 else if (r.IsRoot)
                 {
@@ -984,6 +1018,7 @@ namespace Dove
                 nameBox.Text = r.Name;
             }
             finally { loading = false; }
+            UpdateExampleMenu();
         }
 
         void BindParams()
@@ -1241,6 +1276,8 @@ namespace Dove
             sendBtn.BackColor = Color.FromArgb(0, 102, 204);
             var r = o.Result;
             lastResult = r;
+            lastResultItem = item;
+            UpdateExampleMenu();
             UpdateTitle();
 
             var con = new StringBuilder();
@@ -1334,8 +1371,117 @@ namespace Dove
         void SaveResponse()
         {
             if (lastResult == null || lastResult.Error != null) return;
-            using (var d = new SaveFileDialog { FileName = "resposta" + GuessExt(lastResult.ContentType) })
+            using (var d = new SaveFileDialog { FileName = "response" + GuessExt(lastResult.ContentType) })
                 if (d.ShowDialog(this) == DialogResult.OK) File.WriteAllBytes(d.FileName, lastResult.Body);
+        }
+
+        // ================= examples =================
+
+        bool CanSaveExample()
+        {
+            return lastResult != null && lastResult.Error == null && lastResultItem != null && current != null
+                && current.IsRequest && ReferenceEquals(lastResultItem.Item, current.Item);
+        }
+
+        void UpdateExampleMenu()
+        {
+            if (miSaveExample != null) miSaveExample.Enabled = CanSaveExample();
+        }
+
+        void SaveExample()
+        {
+            if (!CanSaveExample()) return;
+            string name; bool hide;
+            if (!Examples.Ask(this, lastResult, out name, out hide)) return;
+            var list = current.Item.Arr("response");
+            if (list == null) { list = new List<object>(); current.Item["response"] = list; }
+            list.Add(Examples.Build(lastResult, name, hide));
+            MarkDirty(current.Doc);
+            RefreshExamples(Examples.Count(current.Item) - 1);
+            if (reqTabs.TabPages.Contains(tpExamples)) reqTabs.SelectedTab = tpExamples;
+        }
+
+        List<JObj> ExampleObjs()
+        {
+            var res = new List<JObj>();
+            if (current == null || !current.IsRequest) return res;
+            var l = Examples.Of(current.Item);
+            if (l != null) foreach (object o in l) { var j = o as JObj; if (j != null) res.Add(j); }
+            return res;
+        }
+
+        void RefreshExamples(int select)
+        {
+            var exs = ExampleObjs();
+            exList.BeginUpdate();
+            exList.Items.Clear();
+            foreach (var ex in exs)
+            {
+                var li = new ListViewItem(new[] { ex.Str("name") ?? "", Json.AsString(ex["code"]) ?? "", FormatSize(Encoding.UTF8.GetByteCount(Examples.BodyOf(ex))) });
+                li.Tag = ex;
+                exList.Items.Add(li);
+            }
+            exList.EndUpdate();
+            tpExamples.Text = L.T("Examples") + (exs.Count > 0 ? " (" + exs.Count + ")" : "");
+            // Selecting here only marks the row: the response card keeps what it shows until the user picks an example.
+            exFilling = true;
+            try { if (select >= 0 && exList.Items.Count > 0) exList.Items[Math.Max(0, Math.Min(select, exList.Items.Count - 1))].Selected = true; }
+            finally { exFilling = false; }
+        }
+
+        JObj SelectedExample()
+        {
+            return exList.SelectedItems.Count == 0 ? null : exList.SelectedItems[0].Tag as JObj;
+        }
+
+        // Shows the selected example in the response card: status, headers, body and, in Console, the request it came from.
+        void ShowExample()
+        {
+            var ex = SelectedExample();
+            if (ex == null) return;
+            string code = Json.AsString(ex["code"]) ?? "";
+            int c; int.TryParse(code, out c);
+            string body = Examples.BodyOf(ex);
+            Color sc = c == 0 ? Theme.Muted : c < 300 ? Theme.Ok : c < 400 ? Theme.Warn : Theme.Bad;
+            respStatus.Set(Pills.P(L.T("Example") + ": " + (ex.Str("name") ?? ""), Theme.Accent),
+                Pills.P((code + " " + (ex.Str("status") ?? "")).Trim(), sc),
+                Pills.P(FormatSize(Encoding.UTF8.GetByteCount(body)), Theme.Muted));
+            var hs = new List<string>();
+            var hl = ex.Arr("header");
+            if (hl != null) foreach (object o in hl) { var h = o as JObj; if (h != null) hs.Add(h.Str("key") + ": " + h.Str("value")); }
+            respHeaders.Text = string.Join("\r\n", hs.ToArray());
+            ShowBody(Examples.PrettyBody(body));
+            respBody.SelectionStart = 0;
+            respBody.ScrollToCaret();
+            consoleBox.Text = Examples.DescribeRequest(ex).Replace("\r\n", "\n").Replace("\n", "\r\n");
+            testsList.Items.Clear();
+            tpTests.Text = L.T("Tests");
+            respTabs.SelectedIndex = 0;
+            // What is on screen is an example now, not a response that could be saved.
+            lastResultItem = null;
+            UpdateExampleMenu();
+        }
+
+        void RenameExample()
+        {
+            var ex = SelectedExample();
+            if (ex == null) return;
+            string name = Prompt(L.T("Example name"), ex.Str("name") ?? "");
+            if (string.IsNullOrEmpty(name)) return;
+            ex["name"] = name;
+            MarkDirty(current.Doc);
+            RefreshExamples(exList.SelectedIndices[0]);
+        }
+
+        void DeleteExample()
+        {
+            var ex = SelectedExample();
+            if (ex == null) return;
+            if (MessageBox.Show(this, L.T("Delete this example?") + "\r\n" + (ex.Str("name") ?? ""), "AFCMaster Dove", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+            int idx = exList.SelectedIndices[0];
+            current.Item.Arr("response").Remove(ex);
+            MarkDirty(current.Doc);
+            RefreshExamples(idx);
         }
 
         static string GuessExt(string ct)

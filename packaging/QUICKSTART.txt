@@ -20,6 +20,10 @@ No installation: Dove.exe runs from any folder.
 5. Pick a request on the left and click Send (Ctrl+Enter).
    To run a whole folder: right-click it > Run folder... (Ctrl+R).
 
+Examples
+- Request > Save response as example (Ctrl+Shift+E) saves the last response as a Postman
+  example (secrets hidden by default). See them in the Examples tab of the request.
+
 Useful settings
 - Settings > Client certificates (mTLS): certificates per host (PFX, PEM or Windows store).
 - Auth tab > OAuth 2.0 > Get new access token.

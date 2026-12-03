@@ -62,6 +62,7 @@ If that folder is not writable, it uses `%LOCALAPPDATA%\AFCMasterDove`.
 - **Client certificates (mTLS)** in **Settings → Client certificates**, per host and port, like Postman: PFX/P12 with passphrase, PEM certificate plus RSA key, or a certificate from the Windows store. Passphrases are encrypted with Windows (DPAPI).
 - Bodies: **raw** (JSON, XML, text…), **x-www-form-urlencoded**, **form-data** with files, **binary** and **GraphQL**.
 - Cookies are kept for the session.
+- **Examples:** the saved examples of each request are listed in the **Examples** tab, and **Request → Save response as example** (Ctrl+Shift+E) adds the last response as a new one. Secrets (sensitive headers, query string values, and token or password fields in JSON and form bodies) are saved as `<hidden>` unless you untick the box. They stay in the collection file and open in Postman.
 
 ### Scripts (`pm.*`)
 
@@ -156,6 +157,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md#adding-a-language) to contribute a transla
 | Ctrl+S | Save all |
 | Ctrl+O | Import |
 | Ctrl+E | Edit variables |
+| Ctrl+Shift+E | Save response as example |
 | Ctrl+R | Run the selected collection or folder |
 | Ctrl+L | Go to URL |
 | F2 / Del | Rename / delete in the tree |

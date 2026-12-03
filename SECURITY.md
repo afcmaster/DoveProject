@@ -72,6 +72,7 @@ These properties are part of the project rules ([CONTRIBUTING.md](CONTRIBUTING.m
 - **Client certificate passphrases** are encrypted with Windows DPAPI for your user. Private keys loaded from PEM files live in a per-process key container that is deleted when Dove exits.
 - **Hostile servers are contained.** Redirects to another site carry only harmless headers (no auth, API keys or body). Responses are capped at 100 MB after decompression, the timeout covers the whole request, and deeply nested JSON or scripts are refused instead of crashing Dove.
 - **Collection scripts need permission to send requests.** The UI asks once per host; the command line blocks them unless `--allow-script-requests` is given. Cloud metadata and link-local addresses are always blocked, and a script run can send at most 20 requests.
+- **Saved examples hide secrets by default.** Request → Save response as example saves sensitive headers, query string values and token or password fields of JSON and form bodies as `<hidden>` unless you untick the box, and shows a preview of everything it will save. Plain-text bodies are saved as they are.
 - **Imports are reviewed.** Before importing, Dove lists scripts that send requests, file fields and credential hosts, and asks before replacing an environment.
 - **Builds come from the repository.** Every release is built and tested by GitHub Actions from the public source code ([Code signing policy](CODE_SIGNING_POLICY.md)).
 
@@ -99,7 +100,7 @@ Dove is tested against a hardened API and a hostile server in [`lab/`](lab/READM
   Get-FileHash .\Dove.exe -Algorithm SHA256
   ```
 
-- **Protect your secrets.** Collections, environments and `dove-data\` can hold tokens, passwords and OAuth access tokens in plain text, exactly as Postman exports them. Keep that folder where only you can read it, do not commit it to source control, and delete it when the work is done. Prefer environment variables over values written into the collection.
+- **Protect your secrets.** Collections, environments and `dove-data\` can hold tokens, passwords and OAuth access tokens in plain text, exactly as Postman exports them. Keep that folder where only you can read it, do not commit it to source control, and delete it when the work is done. Prefer environment variables over values written into the collection. Saved examples are part of the collection file: check them before you share an export.
 - **Keep certificate checks on.** Turn off "Verify SSL certificate" only for test servers you trust, and turn it back on afterwards. If certificate checks fail inside a company network, `dove.log` explains why (often HTTPS inspection by a corporate proxy, which your IT team can confirm).
 - **Allow-list by hash or path.** If your company uses AppLocker or WDAC, ask the administrator to allow Dove by file hash or by folder until signed releases are available.
 - **Review collections from unknown sources.** Their scripts can send requests (`pm.sendRequest`, which Dove asks you to allow) and read the variables of your environment, and their file fields can upload local files. Read the import review and open the Scripts and Body tabs before running a collection you did not write.

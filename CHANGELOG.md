@@ -2,6 +2,23 @@
 
 All notable changes to AFCMaster Dove. Versions are `0.MINOR.BUILD`: a new feature raises the minor version and gets a release; fixes and small changes only raise the build number (the commit count).
 
+## 0.8 - 2026-12-03
+
+### New
+
+- **Save response as example:** Request → Save response as example... (Ctrl+Shift+E) stores the last response of the selected request as a Postman example, with the request that produced it. You choose the name (default "200 OK") and see a preview first. It is enabled only after a successful response from the request you have selected, so an example never lands in the wrong request.
+- **Secrets are hidden by default:** the dialog has a "Hide secrets" box, ticked by default, and its preview shows both the request and the response exactly as they will be saved. With it ticked:
+  - Authorization, Proxy-Authorization, Cookie, Set-Cookie, X-Api-Key, Api-Key, X-Auth-Token and any header whose name contains token, secret or password are saved as `<hidden>`, in the response and in the saved request;
+  - the values in the request's query string are masked;
+  - in JSON and form bodies (request and response), fields such as `password`, `access_token`, `refresh_token`, `client_secret` or `apiKey` are saved as `<hidden>`, also when such a body is carried inside a text field. Plain-text bodies are saved as they are, so check the preview.
+- Binary responses are saved without the body.
+- **Examples stay in the collection file:** they are saved with Save all (Ctrl+S) and exported as ordinary Postman examples (the `response` list of the request), so they open in Postman.
+- **Examples tab:** every request has an Examples (n) tab listing its examples (name, code and size). Click one to open it in the response panel: status, headers, formatted body, and the request it came from in Console. Examples that came from Postman appear there too. Rename or delete an example with the buttons, the right-click menu, F2 or Delete.
+
+### Changed
+
+- The default file name when saving a response to a file is now `response` (it was in Portuguese).
+
 ## 0.7 - 2026-12-01
 
 ### New
